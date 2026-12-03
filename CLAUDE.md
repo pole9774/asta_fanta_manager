@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Web app per gestire aste del fantacalcio: l'utente crea più aste e per ciascuna ha l'elenco dei giocatori
 acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esistono lo scheletro
-(endpoint `GET /api/health` e una pagina che lo interroga) e il database; non ci sono ancora rotte che lo usano.
+(endpoint `GET /api/health` e una pagina che lo interroga), il database e il primo endpoint `GET /api/aste`.
 
 ## Struttura
 
@@ -39,7 +39,8 @@ SQLite tramite `better-sqlite3` (API sincrona, modulo nativo). File coinvolti, t
 - `src/db/resetDB.ts` — esegue `createDB.sql`; gira solo con tsx da `src/` (`tsc` non copia il `.sql` in `dist/`).
 - `data/asta.db` — il database, **versionato su git** per portare le aste tra i due PC (`*.db binary` in
   `.gitattributes`). Quindi: niente modalità WAL (il `.db` committato sarebbe incompleto), non lanciare
-  `db:reset` sul DB reale senza che l'utente lo chieda, e per prove usare un DB `:memory:` con lo stesso schema.
+  `db:reset` sul DB reale senza che l'utente lo chieda. Per le prove si usa un DB `:memory:` con lo stesso schema
+  oppure una copia del file, passata al server con la variabile d'ambiente `DB_PATH` (letta da `db.ts`).
 
 Vincoli da rispettare nel codice:
 
@@ -49,6 +50,34 @@ Vincoli da rispettare nel codice:
   elimina i suoi acquisti ma **non** rimette `acquistato` a 0: va fatto a mano.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
+
+## API
+
+Ogni risorsa (es. le aste) è divisa in tre livelli dentro `server/src/`, uno per cartella:
+
+- `dao/<risorsa>Dao.ts` — solo SQL. Esporta i tipi della risorsa e funzioni sincrone che li restituiscono.
+  I nomi sono **camelCase** nel JSON e snake_case nel DB: la conversione si fa nella query con alias
+  (`n_fantallenatori AS nFantallenatori`) e il tipo va passato a `db.prepare<Parametri, Risultato>(...)`.
+- `controllers/<risorsa>Controller.ts` — legge `req`, chiama il DAO, scrive `res`. Niente SQL.
+- `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
+  `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione.
+
+Validazione dell'input con **express-validator**:
+
+- Nel file delle route: le catene `body(...)`, poi il middleware `validate` (`middlewares/validate.ts`), poi il
+  controller. Se una regola fallisce, `validate` risponde `400 { error: 'Dati non validi', dettagli: [{ campo,
+  messaggio }] }`. I messaggi sono in italiano; `body(campo, messaggio)` imposta il messaggio di tutta la catena.
+- Nel controller i dati si leggono con `matchedData(req)`, mai da `req.body`: contiene solo i campi validati, già
+  ripuliti (`trim`, `toInt`).
+- **Insidia**: `isIn`, `isInt` e gli altri validatori standard controllano **ogni elemento** se il valore è un
+  array, quindi `["classic"]` o `[5, 7]` passerebbero. Ogni catena deve iniziare con `.isString().bail()` (campi
+  testo) o `.not().isArray().bail()` (campi numerici).
+
+Risposte: `201` con l'oggetto creato (letto con `INSERT ... RETURNING` nel DAO), `400` per input non validi.
+
+Non servono `try/catch` per gli errori imprevisti: better-sqlite3 è sincrono, Express 5 passa le eccezioni al
+middleware di errore finale in `index.ts`. Questo risponde `500 { "error": ... }` in JSON e logga l'errore; gli
+errori 4xx generati da Express stesso (es. JSON malformato) vengono restituiti con il loro stato, senza log.
 
 ## Comandi
 
