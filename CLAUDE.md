@@ -11,8 +11,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Il progetto
 
 Web app per gestire aste del fantacalcio: l'utente crea più aste e per ciascuna ha l'elenco dei giocatori
-acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esiste solo lo scheletro
-(endpoint `GET /api/health` e una pagina che lo interroga).
+acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esistono lo scheletro
+(endpoint `GET /api/health` e una pagina che lo interroga) e il database; non ci sono ancora rotte che lo usano.
 
 ## Struttura
 
@@ -27,6 +27,29 @@ Collegamento client ↔ server: il client chiama il server direttamente (nessun 
 `import.meta.env.VITE_API_URL`, definita in `client/.env.development`. Il server abilita CORS solo per
 `http://localhost:5173` (`server/src/index.ts`): se cambia la porta o l'origine del client vanno aggiornati entrambi.
 
+## Database
+
+SQLite tramite `better-sqlite3` (API sincrona, modulo nativo). File coinvolti, tutti in `server/`:
+
+- `src/db/createDB.sql` — unica fonte dello schema (`Aste`, `Giocatori`, `Fantallenatori`, `Acquistati`). Fa
+  `DROP` + `CREATE`: per cambiare lo schema si modifica questo file e si rilancia `npm run db:reset`; non ci sono
+  migrazioni.
+- `src/db/db.ts` — apre l'unica connessione condivisa (`export default db`) e attiva `PRAGMA foreign_keys = ON`;
+  il resto del server deve importare da qui, mai aprire un'altra connessione.
+- `src/db/resetDB.ts` — esegue `createDB.sql`; gira solo con tsx da `src/` (`tsc` non copia il `.sql` in `dist/`).
+- `data/asta.db` — il database, **versionato su git** per portare le aste tra i due PC (`*.db binary` in
+  `.gitattributes`). Quindi: niente modalità WAL (il `.db` committato sarebbe incompleto), non lanciare
+  `db:reset` sul DB reale senza che l'utente lo chieda, e per prove usare un DB `:memory:` con lo stesso schema.
+
+Vincoli da rispettare nel codice:
+
+- Le chiavi esterne hanno `ON DELETE CASCADE`: cancellare un'asta elimina giocatori, fantallenatori e acquisti.
+- `Giocatori.acquistato` (0/1) duplica l'informazione di `Acquistati`: ogni acquisto o annullamento aggiorna
+  entrambe le tabelle nella stessa `db.transaction(...)`. Il cascade dalla cancellazione di un fantallenatore
+  elimina i suoi acquisti ma **non** rimette `acquistato` a 0: va fatto a mano.
+- `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
+  `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
+
 ## Comandi
 
 | Dove      | Comando             | Cosa fa                                             |
@@ -35,12 +58,16 @@ Collegamento client ↔ server: il client chiama il server direttamente (nessun 
 | `server/` | `npm run typecheck` | `tsc --noEmit`                                      |
 | `server/` | `npm run build`     | compila in `server/dist`                            |
 | `server/` | `npm start`         | avvia `dist/index.js`                               |
+| `server/` | `npm run db:reset`  | ricrea le tabelle da `createDB.sql`: **cancella tutti i dati** |
 | `client/` | `npm run dev`       | dev server Vite                                     |
 | `client/` | `npm run build`     | `tsc -b` (controllo tipi) + build Vite in `client/dist` |
 | `client/` | `npm run lint`      | oxlint (non ESLint), config in `client/.oxlintrc.json` |
 
 Non c'è ancora nessun framework di test. Per verificare una modifica: `npm run typecheck` nel server,
 `npm run build` e `npm run lint` nel client.
+
+Prima di un `git pull` o di un cambio di branch il server va fermato: su Windows `asta.db` resta bloccato mentre è
+aperto.
 
 ## Insidie di TypeScript
 
