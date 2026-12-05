@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { body, param, query } from 'express-validator';
-import type { ValidationChain } from 'express-validator';
 import {
   createGiocatore,
   getGiocatoriAsta,
@@ -10,6 +9,7 @@ import {
   updateSquadra,
 } from '../controllers/giocatoriController.js';
 import { validate } from '../middlewares/validate.js';
+import { regolaNome, regolaTestoObbligatorio } from './regole.js';
 
 const regolaIdAsta = () =>
   param('astaId', "L'id dell'asta deve essere un intero maggiore di 0").isInt({ min: 1 }).toInt();
@@ -17,18 +17,6 @@ const regolaIdAsta = () =>
 const regolaIdGiocatore = () =>
   param('id', "L'id del giocatore deve essere un intero maggiore di 0").isInt({ min: 1 }).toInt();
 
-const regolaTestoObbligatorio = (catena: ValidationChain, etichetta: string, max: number, femminile = false) =>
-  catena
-    .isString()
-    .withMessage(`${etichetta} deve essere un testo`)
-    .bail()
-    .trim()
-    .notEmpty()
-    .withMessage(`${etichetta} è ${femminile ? 'obbligatoria' : 'obbligatorio'}`)
-    .isLength({ max })
-    .withMessage(`${etichetta} può avere al massimo ${max} caratteri`);
-
-const regolaNome = () => regolaTestoObbligatorio(body('nome'), 'Il nome', 100);
 const regolaSquadra = () => regolaTestoObbligatorio(body('squadra'), 'La squadra', 100, true);
 const regolaRuolo = () => regolaTestoObbligatorio(body('ruolo'), 'Il ruolo', 20);
 

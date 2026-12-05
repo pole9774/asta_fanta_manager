@@ -20,6 +20,10 @@ Giocatori: `GET /api/aste/:astaId/giocatori?ruolo=X` (classificati e non, **senz
 (`{ classificato: boolean }`), `PUT /api/giocatori/:id/index-ruolo` (solo per i classificati, altrimenti 409),
 `PUT /api/giocatori/:id/note`, `PUT /api/giocatori/:id/squadra`. I due route che cambiano `index_ruolo` rispondono con
 tutti i giocatori di quel ruolo, perché cambiano anche gli altri.
+Fantallenatori: `GET /api/aste/:astaId/fantallenatori` (ordinati per `id`), `POST /api/aste/:astaId/fantallenatori`
+(409 se l'asta ha già `nFantallenatori` iscritti o il nome è già usato nell'asta), `PATCH /api/fantallenatori/:id`
+(nome, `maxCrediti` e posti per ruolo; 409 per nome duplicato). JSON piatto come le colonne: `maxCrediti`,
+`classicP/D/C/A`, `mantraPMin/PMax/MovMin/MovMax`; un minimo mantra sopra il suo massimo → 400.
 
 ## Struttura
 
@@ -63,6 +67,9 @@ Vincoli da rispettare nel codice:
   `ruolo` e `ruolo_mantra` sono testo libero, senza `CHECK`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
+- **Da fare con gli acquisti**: oggi il PATCH di un fantallenatore non guarda `Acquistati`. Quando ci saranno i route
+  degli acquisti, dovrà impedire (409) di portare `maxCrediti` sotto i crediti già spesi e i posti per ruolo sotto
+  quelli già occupati.
 
 ## API
 
@@ -76,13 +83,15 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
   ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
   (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e
-  `giocatoriService.ts` solo `spostaGiocatore` e `setClassificato`).
+  `giocatoriService.ts` solo `spostaGiocatore` e `setClassificato`; `fantallenatoriService.ts` ha create e update,
+  con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui valori uniti a quelli
+  salvati). I duplicati si controllano con una query prima di scrivere, non interpretando l'errore `UNIQUE`.
 - `controllers/<risorsa>Controller.ts` — legge `req`, chiama il service (o il DAO), scrive `res`. Niente SQL.
 - `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
   `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione. Le operazioni su una risorsa
   figlia di un'asta (elenco, creazione) usano un secondo router con `Router({ mergeParams: true })`, montato su
   `/api/aste/:astaId/<risorsa>`; quelle sul singolo elemento stanno su `/api/<risorsa>/:id`
-  (es. `giocatoriRoutes.ts` esporta `giocatoriAstaRouter` e il router di default).
+  (es. `giocatoriRoutes.ts` esporta `giocatoriAstaRouter` e il router di default; `fantallenatoriRoutes.ts` uguale).
 
 Validazione dell'input con **express-validator**:
 
@@ -92,6 +101,10 @@ Validazione dell'input con **express-validator**:
   messaggio di tutta la catena.
 - Le regole usate da più route sono **funzioni** che restituiscono una catena nuova (`regolaNome()`,
   `regolaIdAsta()`...), mai costanti condivise: `.optional()` e simili modificano la catena su cui sono chiamati.
+  Quelle condivise tra più file di route stanno in `routes/regole.ts` (`regolaTestoObbligatorio`, `regolaNome`,
+  `regolaIntero`).
+- Con molti campi (es. fantallenatori) il DAO usa i parametri con nome di better-sqlite3 (`@nome`) con un oggetto
+  che contiene **solo** le chiavi usate nella query.
 - Gli id nel path si validano con `param('id', ...).isInt({ min: 1 }).toInt()`.
 - PATCH (modifica parziale): regole con `.optional()` (campo assente ammesso, `null` rifiutato), `oneOf([...])` per
   chiedere almeno un campo, `body('<campo>').not().exists()` per rifiutare i campi non modificabili.

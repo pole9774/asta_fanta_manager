@@ -2,20 +2,10 @@ import { Router } from 'express';
 import { body, oneOf, param } from 'express-validator';
 import { createAsta, getAllAste, getAsta, updateAsta } from '../controllers/asteController.js';
 import { validate } from '../middlewares/validate.js';
+import { regolaNome } from './regole.js';
 
 const regolaIdAsta = () =>
   param('id', "L'id dell'asta deve essere un intero maggiore di 0").isInt({ min: 1 }).toInt();
-
-const regolaNome = () =>
-  body('nome')
-    .isString()
-    .withMessage('Il nome deve essere un testo')
-    .bail()
-    .trim()
-    .notEmpty()
-    .withMessage('Il nome è obbligatorio')
-    .isLength({ max: 100 })
-    .withMessage('Il nome può avere al massimo 100 caratteri');
 
 const regolaTipo = () =>
   body('tipo', "Il tipo deve essere 'classic' o 'mantra'").isString().bail().isIn(['classic', 'mantra']);
