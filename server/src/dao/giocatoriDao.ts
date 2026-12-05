@@ -1,0 +1,109 @@
+import db from '../db/db.js';
+
+export interface Giocatore {
+  id: number;
+  astaId: number;
+  nome: string;
+  squadra: string;
+  ruolo: string;
+  indexRuolo: number | null;
+  ruoloMantra: string;
+  note: string;
+  acquistato: 0 | 1;
+}
+
+export type NuovoGiocatore = Pick<Giocatore, 'astaId' | 'nome' | 'squadra' | 'ruolo' | 'ruoloMantra' | 'note'>;
+
+const COLONNE = `id, asta_id AS astaId, nome, squadra, ruolo, index_ruolo AS indexRuolo,
+       ruolo_mantra AS ruoloMantra, note, acquistato`;
+
+export function getGiocatoriByAstaERuolo(astaId: number, ruolo: string): Giocatore[] {
+  return db
+    .prepare<[number, string], Giocatore>(
+      `SELECT ${COLONNE}
+       FROM Giocatori
+       WHERE asta_id = ? AND ruolo = ?
+       ORDER BY index_ruolo, id`,
+    )
+    .all(astaId, ruolo);
+}
+
+export function getGiocatoreById(id: number): Giocatore | undefined {
+  return db
+    .prepare<[number], Giocatore>(
+      `SELECT ${COLONNE}
+       FROM Giocatori
+       WHERE id = ?`,
+    )
+    .get(id);
+}
+
+export function countGiocatoriByAstaERuolo(astaId: number, ruolo: string): number {
+  const riga = db
+    .prepare<[number, string], { n: number }>(
+      `SELECT COUNT(*) AS n
+       FROM Giocatori
+       WHERE asta_id = ? AND ruolo = ?`,
+    )
+    .get(astaId, ruolo);
+
+  return riga?.n ?? 0;
+}
+
+export function createGiocatore(g: NuovoGiocatore): Giocatore {
+  const creato = db
+    .prepare<[number, string, string, string, number, string, string, string], Giocatore>(
+      `INSERT INTO Giocatori (asta_id, nome, squadra, ruolo, index_ruolo, ruolo_mantra, note)
+       VALUES (?, ?, ?, ?,
+               (SELECT COALESCE(MAX(index_ruolo), 0) + 1 FROM Giocatori WHERE asta_id = ? AND ruolo = ?),
+               ?, ?)
+       RETURNING ${COLONNE}`,
+    )
+    .get(g.astaId, g.nome, g.squadra, g.ruolo, g.astaId, g.ruolo, g.ruoloMantra, g.note);
+
+  if (!creato) {
+    throw new Error('INSERT in Giocatori non ha restituito la riga creata');
+  }
+  return creato;
+}
+
+export function shiftIndexRuolo(astaId: number, ruolo: string, da: number, a: number, delta: number): void {
+  db.prepare<[number, number, string, number, number]>(
+    `UPDATE Giocatori
+     SET index_ruolo = index_ruolo + ?
+     WHERE asta_id = ? AND ruolo = ? AND index_ruolo BETWEEN ? AND ?`,
+  ).run(delta, astaId, ruolo, da, a);
+}
+
+export function updateIndexRuolo(id: number, indexRuolo: number): Giocatore | undefined {
+  return db
+    .prepare<[number, number], Giocatore>(
+      `UPDATE Giocatori
+       SET index_ruolo = ?
+       WHERE id = ?
+       RETURNING ${COLONNE}`,
+    )
+    .get(indexRuolo, id);
+}
+
+export function updateNote(id: number, note: string): Giocatore | undefined {
+  return db
+    .prepare<[string, number], Giocatore>(
+      `UPDATE Giocatori
+       SET note = ?
+       WHERE id = ?
+       RETURNING ${COLONNE}`,
+    )
+    .get(note, id);
+}
+
+export function updateSquadra(id: number, squadra: string): Giocatore | undefined {
+  return db
+    .prepare<[string, number], Giocatore>(
+      `UPDATE Giocatori
+       SET squadra = ?
+       WHERE id = ?
+       RETURNING ${COLONNE}`,
+    )
+    .get(squadra, id);
+}
