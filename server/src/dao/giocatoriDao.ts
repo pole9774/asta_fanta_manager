@@ -104,3 +104,11 @@ export function updateSquadra(id: number, squadra: string): Giocatore | undefine
     )
     .get(squadra, id);
 }
+
+export function setAcquistatoByNome(astaId: number, nome: string, valore: 0 | 1): void {
+  db.prepare<[number, number, string]>(
+    `UPDATE Giocatori
+     SET acquistato = ?
+     WHERE asta_id = ? AND nome = ?`,
+  ).run(valore, astaId, nome);
+}

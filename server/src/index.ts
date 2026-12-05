@@ -1,6 +1,7 @@
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
+import acquistiRouter, { acquistiAstaRouter } from './routes/acquistiRoutes.js';
 import asteRouter from './routes/asteRoutes.js';
 import fantallenatoriRouter, { fantallenatoriAstaRouter } from './routes/fantallenatoriRoutes.js';
 import giocatoriRouter, { giocatoriAstaRouter } from './routes/giocatoriRoutes.js';
@@ -18,9 +19,11 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/aste/:astaId/giocatori', giocatoriAstaRouter);
 app.use('/api/aste/:astaId/fantallenatori', fantallenatoriAstaRouter);
+app.use('/api/aste/:astaId/acquisti', acquistiAstaRouter);
 app.use('/api/aste', asteRouter);
 app.use('/api/giocatori', giocatoriRouter);
 app.use('/api/fantallenatori', fantallenatoriRouter);
+app.use('/api/acquisti', acquistiRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof HttpError) {

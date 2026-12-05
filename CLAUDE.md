@@ -24,6 +24,10 @@ Fantallenatori: `GET /api/aste/:astaId/fantallenatori` (ordinati per `id`), `POS
 (409 se l'asta ha già `nFantallenatori` iscritti o il nome è già usato nell'asta), `PATCH /api/fantallenatori/:id`
 (nome, `maxCrediti` e posti per ruolo; 409 per nome duplicato). JSON piatto come le colonne: `maxCrediti`,
 `classicP/D/C/A`, `mantraPMin/PMax/MovMin/MovMax`; un minimo mantra sopra il suo massimo → 400.
+Acquisti: `GET /api/aste/:astaId/acquisti` (una riga per acquisto con i dati del giocatore: `id, astaId, giocatoreId,
+fantallenatoreId, crediti, nome, squadra, ruolo, ruoloMantra`), `POST /api/aste/:astaId/acquisti` (`giocatoreId`,
+`fantallenatoreId`, `crediti`; 404 se giocatore o fantallenatore non sono di quell'asta), `PATCH /api/acquisti/:id`
+(riassegna: `fantallenatoreId` e/o `crediti`), `DELETE /api/acquisti/:id` (204). Le regole della rosa → 409.
 
 ## Struttura
 
@@ -59,6 +63,14 @@ Vincoli da rispettare nel codice:
 - `Giocatori.acquistato` (0/1) duplica l'informazione di `Acquistati`: ogni acquisto o annullamento aggiorna
   entrambe le tabelle nella stessa `db.transaction(...)`. Il cascade dalla cancellazione di un fantallenatore
   elimina i suoi acquisti ma **non** rimette `acquistato` a 0: va fatto a mano.
+- Un giocatore è identificato dal **nome** dentro l'asta: nel mantra può avere più righe in `Giocatori` (una per
+  ruolo). L'acquisto riguarda una riga, ma `acquistato` si aggiorna su **tutte le righe con quel nome**
+  (`setAcquistatoByNome`), e un nome già presente in `Acquistati` (la fonte di verità, non il flag) non si ricompra.
+- Regole della rosa (`acquistiService.verificaRosa`, usata da acquisto, riassegnazione e PATCH del fantallenatore):
+  - classic: posti per `ruolo` P/D/C/A (maiuscole/minuscole indifferenti), un altro ruolo → 409;
+  - mantra: portiere se `ruolo` è P, altrimenti movimento; si controllano solo i massimi;
+  - crediti: `spesi + posti da riempire ≤ maxCrediti`, cioè 1 credito di riserva per ogni posto ancora da riempire.
+    Posti da riempire: classic Σ(`classicX` − acquistati), mantra quelli mancanti per arrivare ai **minimi**.
 - `Giocatori.index_ruolo` è l'ordine di appetibilità dentro `asta_id` + `ruolo` (mai `ruolo_mantra`, anche nelle aste
   mantra). `NULL` = giocatore **non classificato** (stato iniziale alla creazione); i classificati hanno valori 1..n
   senza buchi. Classificare mette in fondo (n + 1), declassificare rimette a `NULL` e fa scalare quelli dopo, uno
@@ -67,9 +79,6 @@ Vincoli da rispettare nel codice:
   `ruolo` e `ruolo_mantra` sono testo libero, senza `CHECK`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
-- **Da fare con gli acquisti**: oggi il PATCH di un fantallenatore non guarda `Acquistati`. Quando ci saranno i route
-  degli acquisti, dovrà impedire (409) di portare `maxCrediti` sotto i crediti già spesi e i posti per ruolo sotto
-  quelli già occupati.
 
 ## API
 
@@ -85,7 +94,8 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e
   `giocatoriService.ts` solo `spostaGiocatore` e `setClassificato`; `fantallenatoriService.ts` ha create e update,
   con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui valori uniti a quelli
-  salvati). I duplicati si controllano con una query prima di scrivere, non interpretando l'errore `UNIQUE`.
+  salvati, più `verificaRosa` sugli acquisti già fatti; `acquistiService.ts` ha create, update, delete e
+  `verificaRosa`). I duplicati si controllano con una query prima di scrivere, non interpretando l'errore `UNIQUE`.
 - `controllers/<risorsa>Controller.ts` — legge `req`, chiama il service (o il DAO), scrive `res`. Niente SQL.
 - `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
   `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione. Le operazioni su una risorsa
