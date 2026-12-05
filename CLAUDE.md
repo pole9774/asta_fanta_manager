@@ -12,7 +12,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Web app per gestire aste del fantacalcio: l'utente crea più aste e per ciascuna ha l'elenco dei giocatori
 acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esistono lo scheletro
-(endpoint `GET /api/health` e una pagina che lo interroga), il database e gli endpoint delle aste:
+(endpoint `GET /api/health`), il database, la pagina iniziale del client con l'elenco delle aste e gli endpoint
+delle aste:
 `GET /api/aste`, `GET /api/aste/:id`, `POST /api/aste`, `PATCH /api/aste/:id` (nome e/o `nFantallenatori`; il tipo
 non è modificabile e `nFantallenatori` non può scendere sotto i fantallenatori già iscritti → 409).
 Giocatori: `GET /api/aste/:astaId/giocatori?ruolo=X` (classificati e non, **senza ordinamento**: lo fa il client),
@@ -39,7 +40,8 @@ lanciato dentro `server/` o `client/`, e le dipendenze si installano separatamen
 
 - `server/` — Express 5 + cors, TypeScript, ESM (`"type": "module"`). Entry point `src/index.ts`, porta 3001
   (`PORT` da variabile d'ambiente). In sviluppo gira con `tsx watch`, in produzione si compila con `tsc` in `dist/`.
-- `client/` — Vite + React 19, TypeScript (template `react-ts`), dev server sulla porta 5173.
+- `client/` — Vite + React 19, TypeScript (template `react-ts`), dev server sulla porta 5173. Routing con
+  `react-router` (v8, modalità dichiarativa) e stili con Tailwind CSS v4.
 
 Collegamento client ↔ server: il client chiama il server direttamente (nessun proxy Vite) usando
 `import.meta.env.VITE_API_URL`, definita in `client/.env.development`. Il server abilita CORS solo per
@@ -149,11 +151,27 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   body come JSON, restituisce il JSON (o `undefined` per i `204`). Se la risposta non è ok lancia **`ApiError`**
   con `status` (0 = server non raggiungibile), `message` (il testo `error` del server, già in italiano) e
   `dettagli` (`[{ campo, messaggio }]` per i 400 di validazione). Nei componenti: `try/catch` +
-  `e instanceof ApiError`.
+  `e instanceof ApiError`; per il testo da mostrare c'è `testoErrore(e)` in `utils/errori.ts` (usa i `dettagli` se
+  ci sono, perché per i 400 `message` è solo "Dati non validi").
 - `types.ts` — **copia** dei tipi JSON del server (i due progetti sono separati): quando cambia un endpoint o un DAO
   del server, va aggiornato anche questo file.
 - Un file per risorsa (`aste.ts`, `giocatori.ts`, `fantallenatori.ts`, `acquisti.ts`, `health.ts`) con una funzione
   per endpoint; `index.ts` riesporta tutto.
+
+## Client: pagine e stile
+
+- Routing: `<BrowserRouter>` in `main.tsx`; le `<Routes>` e il layout comune (intestazione + contenitore) stanno in
+  `App.tsx`. Route attuali: `/` → `pages/ListaAste.tsx` (elenco, creazione, modifica in riga ed eliminazione delle
+  aste), `/aste/:id` → `pages/PaginaAsta.tsx` (per ora solo il pulsante per tornare alla lista), il resto → `/`.
+  Gli import vengono da `'react-router'` (non esiste più `react-router-dom`).
+- Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (`FormNuovaAsta`, `RigaAsta`), `utils/`
+  le funzioni e costanti non-componente (la regola oxlint `react/only-export-components` vuole che un `.tsx`
+  esporti solo componenti).
+- Tailwind v4 con il plugin `@tailwindcss/vite` in `vite.config.ts` e `@import 'tailwindcss';` in `index.css`:
+  niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`, tema chiaro. Le classi
+  ripetute (input, pulsanti primario/secondario/pericolo, errore) sono in `utils/classi.ts`.
+- Dopo una creazione/modifica/cancellazione le pagine aggiornano lo stato locale con l'oggetto restituito dal server,
+  senza rifare il `GET`. Le conferme di cancellazione usano `window.confirm`.
 
 Per provare il client senza toccare il DB reale: server con `PORT=3002 DB_PATH=<copia>` e Vite con
 `VITE_API_URL=http://localhost:3002` sulla 5173 (l'unica origine ammessa dal CORS; la variabile d'ambiente vince su
