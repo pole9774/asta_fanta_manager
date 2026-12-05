@@ -13,8 +13,8 @@ interface Props {
 }
 
 const coloriTipo = {
-  classic: 'bg-emerald-100 text-emerald-800',
-  mantra: 'bg-violet-100 text-violet-800',
+  classic: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+  mantra: 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300',
 }
 
 function RigaAsta({ asta, onModificata, onEliminata }: Props) {
@@ -76,10 +76,10 @@ function RigaAsta({ asta, onModificata, onEliminata }: Props) {
   )
 
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <li className={classi.card}>
       {inModifica ? (
         <form onSubmit={salva} className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm text-slate-600">
+          <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm text-slate-600 dark:text-slate-400">
             Nome
             <input
               className={classi.input}
@@ -90,7 +90,7 @@ function RigaAsta({ asta, onModificata, onEliminata }: Props) {
               autoFocus
             />
           </label>
-          <label className="flex w-36 flex-col gap-1 text-sm text-slate-600">
+          <label className="flex w-36 flex-col gap-1 text-sm text-slate-600 dark:text-slate-400">
             Fantallenatori
             <input
               className={classi.input}
@@ -113,11 +113,11 @@ function RigaAsta({ asta, onModificata, onEliminata }: Props) {
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Link to={`/aste/${asta.id}`} className="font-semibold text-blue-700 hover:underline">
+          <Link to={`/aste/${asta.id}`} className="font-semibold text-blue-700 hover:underline dark:text-blue-400">
             {asta.nome}
           </Link>
           {badgeTipo}
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-slate-600 dark:text-slate-400">
             {asta.nFantallenatori} {asta.nFantallenatori === 1 ? 'fantallenatore' : 'fantallenatori'}
           </span>
           <div className="ml-auto flex gap-2">

@@ -29,11 +29,11 @@ function ListaAste() {
       <section>
         <h2 className="mb-3 text-lg font-semibold">Aste</h2>
         {caricamento ? (
-          <p className="text-slate-500">Caricamento...</p>
+          <p className="text-slate-500 dark:text-slate-400">Caricamento...</p>
         ) : errore ? (
           <p className={classi.errore}>{errore}</p>
         ) : aste.length === 0 ? (
-          <p className="text-slate-500">Nessuna asta: creane una con il form qui sopra.</p>
+          <p className="text-slate-500 dark:text-slate-400">Nessuna asta: creane una con il form qui sopra.</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {aste.map((asta) => (

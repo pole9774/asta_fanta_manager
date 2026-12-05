@@ -168,8 +168,14 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   le funzioni e costanti non-componente (la regola oxlint `react/only-export-components` vuole che un `.tsx`
   esporti solo componenti).
 - Tailwind v4 con il plugin `@tailwindcss/vite` in `vite.config.ts` e `@import 'tailwindcss';` in `index.css`:
-  niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`, tema chiaro. Le classi
-  ripetute (input, pulsanti primario/secondario/pericolo, errore) sono in `utils/classi.ts`.
+  niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`. Le classi ripetute (card,
+  input, pulsanti primario/secondario/pericolo, errore) sono in `utils/classi.ts`.
+- Temi chiaro e scuro: `dark:` dipende dalla classe `dark` su `<html>` (`@custom-variant dark` in `index.css`), non
+  direttamente da `prefers-color-scheme`. **Ogni nuova classe di colore va scritta con la sua variante `dark:`**
+  (sfondo pagina `slate-900`, card `slate-800`, bordi `slate-700`, testo secondario `slate-400`). Il selettore
+  Chiaro/Scuro/Sistema (`components/SelettoreTema.tsx`) salva la scelta in `localStorage.tema` (assente = sistema,
+  che segue i cambi del sistema operativo dal vivo). La logica sta in due posti da tenere allineati:
+  `utils/tema.ts` e lo script in linea nel `<head>` di `index.html`, che applica il tema prima del primo disegno.
 - Dopo una creazione/modifica/cancellazione le pagine aggiornano lo stato locale con l'oggetto restituito dal server,
   senza rifare il `GET`. Le conferme di cancellazione usano `window.confirm`.
 

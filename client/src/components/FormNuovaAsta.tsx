@@ -34,10 +34,10 @@ function FormNuovaAsta({ onCreata }: Props) {
   }
 
   return (
-    <form onSubmit={invia} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <form onSubmit={invia} className={classi.card}>
       <h2 className="mb-3 text-lg font-semibold">Nuova asta</h2>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm text-slate-600">
+        <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm text-slate-600 dark:text-slate-400">
           Nome
           <input
             className={classi.input}
@@ -47,14 +47,14 @@ function FormNuovaAsta({ onCreata }: Props) {
             maxLength={100}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-slate-600">
+        <label className="flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-400">
           Tipo
           <select className={classi.input} value={tipo} onChange={(e) => setTipo(e.target.value as TipoAsta)}>
             <option value="classic">Classic</option>
             <option value="mantra">Mantra</option>
           </select>
         </label>
-        <label className="flex w-36 flex-col gap-1 text-sm text-slate-600">
+        <label className="flex w-36 flex-col gap-1 text-sm text-slate-600 dark:text-slate-400">
           Fantallenatori
           <input
             className={classi.input}
