@@ -1,6 +1,7 @@
 import db from '../db/db.js';
 import * as giocatoriDao from '../dao/giocatoriDao.js';
 import type { Giocatore } from '../dao/giocatoriDao.js';
+import { existsAcquistoByNome } from '../dao/acquistiDao.js';
 import { HttpError } from '../utils/HttpError.js';
 
 function leggiGiocatore(id: number): Giocatore {
@@ -49,5 +50,20 @@ export function setClassificato(id: number, classificato: boolean): Giocatore[] 
     }
 
     return giocatoriDao.getGiocatoriByAstaERuolo(astaId, ruolo);
+  })();
+}
+
+export function deleteGiocatore(id: number): void {
+  db.transaction(() => {
+    const { astaId, nome, ruolo, indexRuolo } = leggiGiocatore(id);
+    if (existsAcquistoByNome(astaId, nome)) {
+      throw new HttpError(409, `Il giocatore ${nome} è acquistato: annulla prima l'acquisto`);
+    }
+
+    if (indexRuolo !== null) {
+      const n = giocatoriDao.countClassificatiByAstaERuolo(astaId, ruolo);
+      giocatoriDao.shiftIndexRuolo(astaId, ruolo, indexRuolo + 1, n, -1);
+    }
+    giocatoriDao.deleteGiocatore(id);
   })();
 }

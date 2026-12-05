@@ -29,3 +29,9 @@ export function updateAsta(req: Request, res: Response) {
   const asta = asteService.updateAsta(id, modifiche);
   res.json(asta);
 }
+
+export function deleteAsta(req: Request, res: Response) {
+  const { id } = matchedData<{ id: number }>(req);
+  asteService.deleteAsta(id);
+  res.status(204).end();
+}

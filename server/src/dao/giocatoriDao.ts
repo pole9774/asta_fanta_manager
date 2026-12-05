@@ -112,3 +112,19 @@ export function setAcquistatoByNome(astaId: number, nome: string, valore: 0 | 1)
      WHERE asta_id = ? AND nome = ?`,
   ).run(valore, astaId, nome);
 }
+
+export function countGiocatoriByAsta(astaId: number): number {
+  const riga = db
+    .prepare<[number], { n: number }>(
+      `SELECT COUNT(*) AS n
+       FROM Giocatori
+       WHERE asta_id = ?`,
+    )
+    .get(astaId);
+
+  return riga?.n ?? 0;
+}
+
+export function deleteGiocatore(id: number): void {
+  db.prepare<[number]>('DELETE FROM Giocatori WHERE id = ?').run(id);
+}

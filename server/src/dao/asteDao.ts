@@ -59,3 +59,7 @@ export function updateAsta(id: number, dati: DatiModificabiliAsta): Asta | undef
     )
     .get(dati.nome, dati.nFantallenatori, id);
 }
+
+export function deleteAsta(id: number): void {
+  db.prepare<[number]>('DELETE FROM Aste WHERE id = ?').run(id);
+}

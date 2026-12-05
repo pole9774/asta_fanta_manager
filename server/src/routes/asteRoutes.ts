@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body, oneOf, param } from 'express-validator';
-import { createAsta, getAllAste, getAsta, updateAsta } from '../controllers/asteController.js';
+import { createAsta, deleteAsta, getAllAste, getAsta, updateAsta } from '../controllers/asteController.js';
 import { validate } from '../middlewares/validate.js';
 import { regolaNome } from './regole.js';
 
@@ -38,5 +38,7 @@ router.patch(
   validate,
   updateAsta,
 );
+
+router.delete('/:id', regolaIdAsta(), validate, deleteAsta);
 
 export default router;

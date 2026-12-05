@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { body, param, query } from 'express-validator';
 import {
   createGiocatore,
+  deleteGiocatore,
   getGiocatoriAsta,
   updateClassificato,
   updateIndexRuolo,
@@ -79,5 +80,7 @@ router.put(
 router.put('/:id/note', regolaIdGiocatore(), regolaNote(), validate, updateNote);
 
 router.put('/:id/squadra', regolaIdGiocatore(), regolaSquadra(), validate, updateSquadra);
+
+router.delete('/:id', regolaIdGiocatore(), validate, deleteGiocatore);
 
 export default router;

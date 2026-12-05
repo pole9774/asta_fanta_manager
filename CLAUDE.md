@@ -28,6 +28,9 @@ Acquisti: `GET /api/aste/:astaId/acquisti` (una riga per acquisto con i dati del
 fantallenatoreId, crediti, nome, squadra, ruolo, ruoloMantra`), `POST /api/aste/:astaId/acquisti` (`giocatoreId`,
 `fantallenatoreId`, `crediti`; 404 se giocatore o fantallenatore non sono di quell'asta), `PATCH /api/acquisti/:id`
 (riassegna: `fantallenatoreId` e/o `crediti`), `DELETE /api/acquisti/:id` (204). Le regole della rosa → 409.
+Cancellazioni (204, oppure 409 se bloccate): `DELETE /api/aste/:id` solo se l'asta non ha giocatori né fantallenatori,
+`DELETE /api/fantallenatori/:id` solo se non ha acquisti, `DELETE /api/giocatori/:id` solo se il giocatore (cioè il
+suo nome) non è acquistato.
 
 ## Struttura
 
@@ -62,7 +65,8 @@ Vincoli da rispettare nel codice:
 - Le chiavi esterne hanno `ON DELETE CASCADE`: cancellare un'asta elimina giocatori, fantallenatori e acquisti.
 - `Giocatori.acquistato` (0/1) duplica l'informazione di `Acquistati`: ogni acquisto o annullamento aggiorna
   entrambe le tabelle nella stessa `db.transaction(...)`. Il cascade dalla cancellazione di un fantallenatore
-  elimina i suoi acquisti ma **non** rimette `acquistato` a 0: va fatto a mano.
+  eliminerebbe i suoi acquisti senza rimettere `acquistato` a 0: per questo i route di cancellazione rifiutano (409)
+  aste, fantallenatori e giocatori che hanno ancora dati collegati, e il cascade oggi non scatta mai.
 - Un giocatore è identificato dal **nome** dentro l'asta: nel mantra può avere più righe in `Giocatori` (una per
   ruolo). L'acquisto riguarda una riga, ma `acquistato` si aggiorna su **tutte le righe con quel nome**
   (`setAcquistatoByNome`), e un nome già presente in `Acquistati` (la fonte di verità, non il flag) non si ricompra.
@@ -74,8 +78,7 @@ Vincoli da rispettare nel codice:
 - `Giocatori.index_ruolo` è l'ordine di appetibilità dentro `asta_id` + `ruolo` (mai `ruolo_mantra`, anche nelle aste
   mantra). `NULL` = giocatore **non classificato** (stato iniziale alla creazione); i classificati hanno valori 1..n
   senza buchi. Classificare mette in fondo (n + 1), declassificare rimette a `NULL` e fa scalare quelli dopo, uno
-  spostamento fa scalare quelli in mezzo (`giocatoriService`). Se in futuro si cancellano giocatori classificati,
-  gli indici vanno ricompattati.
+  spostamento fa scalare quelli in mezzo, cancellare un classificato fa scalare quelli dopo (`giocatoriService`).
   `ruolo` e `ruolo_mantra` sono testo libero, senza `CHECK`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
@@ -91,11 +94,12 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   posti per ruolo, transazioni su più tabelle). Funzioni con dati in ingresso e in uscita, senza `req`/`res` e
   senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
   ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
-  (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e
-  `giocatoriService.ts` solo `spostaGiocatore` e `setClassificato`; `fantallenatoriService.ts` ha create e update,
-  con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui valori uniti a quelli
-  salvati, più `verificaRosa` sugli acquisti già fatti; `acquistiService.ts` ha create, update, delete e
-  `verificaRosa`). I duplicati si controllano con una query prima di scrivere, non interpretando l'errore `UNIQUE`.
+  (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e `deleteAsta`;
+  `giocatoriService.ts` `spostaGiocatore`, `setClassificato` e `deleteGiocatore`; `fantallenatoriService.ts` ha
+  create, update e delete, con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui
+  valori uniti a quelli salvati, più `verificaRosa` sugli acquisti già fatti; `acquistiService.ts` ha create, update,
+  delete e `verificaRosa`). Le cancellazioni vanno sempre nel service: leggono (404), controllano (409), cancellano,
+  e il controller risponde `204` senza corpo. I duplicati si controllano con una query prima di scrivere, non interpretando l'errore `UNIQUE`.
 - `controllers/<risorsa>Controller.ts` — legge `req`, chiama il service (o il DAO), scrive `res`. Niente SQL.
 - `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
   `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione. Le operazioni su una risorsa

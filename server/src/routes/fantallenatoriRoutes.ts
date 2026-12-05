@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { body, oneOf, param } from 'express-validator';
 import {
   createFantallenatore,
+  deleteFantallenatore,
   getFantallenatoriAsta,
   updateFantallenatore,
 } from '../controllers/fantallenatoriController.js';
@@ -52,5 +53,7 @@ router.patch(
   validate,
   updateFantallenatore,
 );
+
+router.delete('/:id', regolaIdFantallenatore(), validate, deleteFantallenatore);
 
 export default router;

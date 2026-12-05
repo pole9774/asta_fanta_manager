@@ -51,3 +51,9 @@ export function updateSquadra(req: Request, res: Response) {
   }
   res.json(giocatore);
 }
+
+export function deleteGiocatore(req: Request, res: Response) {
+  const { id } = matchedData<{ id: number }>(req);
+  giocatoriService.deleteGiocatore(id);
+  res.status(204).end();
+}

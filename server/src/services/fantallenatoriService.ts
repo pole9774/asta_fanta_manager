@@ -73,3 +73,21 @@ export function updateFantallenatore(id: number, modifiche: ModificaFantallenato
     return aggiornato;
   })();
 }
+
+export function deleteFantallenatore(id: number): void {
+  db.transaction(() => {
+    if (!fantallenatoriDao.getFantallenatoreById(id)) {
+      throw new HttpError(404, 'Fantallenatore non trovato');
+    }
+
+    const acquistati = getAcquistiByFantallenatore(id).length;
+    if (acquistati > 0) {
+      throw new HttpError(
+        409,
+        `Il fantallenatore ha ${acquistati} ${acquistati === 1 ? 'giocatore acquistato' : 'giocatori acquistati'}: annulla prima gli acquisti`,
+      );
+    }
+
+    fantallenatoriDao.deleteFantallenatore(id);
+  })();
+}

@@ -115,3 +115,7 @@ export function updateFantallenatore(id: number, dati: DatiFantallenatore): Fant
     )
     .get({ id, ...parametriDati(dati) });
 }
+
+export function deleteFantallenatore(id: number): void {
+  db.prepare<[number]>('DELETE FROM Fantallenatori WHERE id = ?').run(id);
+}

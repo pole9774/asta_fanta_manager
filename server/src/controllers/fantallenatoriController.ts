@@ -23,3 +23,9 @@ export function updateFantallenatore(req: Request, res: Response) {
   const { id, ...modifiche } = matchedData<{ id: number } & ModificaFantallenatore>(req);
   res.json(fantallenatoriService.updateFantallenatore(id, modifiche));
 }
+
+export function deleteFantallenatore(req: Request, res: Response) {
+  const { id } = matchedData<{ id: number }>(req);
+  fantallenatoriService.deleteFantallenatore(id);
+  res.status(204).end();
+}
