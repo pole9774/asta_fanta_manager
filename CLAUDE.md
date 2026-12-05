@@ -12,7 +12,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Web app per gestire aste del fantacalcio: l'utente crea più aste e per ciascuna ha l'elenco dei giocatori
 acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esistono lo scheletro
-(endpoint `GET /api/health` e una pagina che lo interroga), il database e il primo endpoint `GET /api/aste`.
+(endpoint `GET /api/health` e una pagina che lo interroga), il database e gli endpoint delle aste:
+`GET /api/aste`, `GET /api/aste/:id`, `POST /api/aste`, `PATCH /api/aste/:id` (nome e/o `nFantallenatori`; il tipo
+non è modificabile e `nFantallenatori` non può scendere sotto i fantallenatori già iscritti → 409).
 
 ## Struttura
 
@@ -53,31 +55,49 @@ Vincoli da rispettare nel codice:
 
 ## API
 
-Ogni risorsa (es. le aste) è divisa in tre livelli dentro `server/src/`, uno per cartella:
+Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per cartella:
 
 - `dao/<risorsa>Dao.ts` — solo SQL. Esporta i tipi della risorsa e funzioni sincrone che li restituiscono.
   I nomi sono **camelCase** nel JSON e snake_case nel DB: la conversione si fa nella query con alias
   (`n_fantallenatori AS nFantallenatori`) e il tipo va passato a `db.prepare<Parametri, Risultato>(...)`.
-- `controllers/<risorsa>Controller.ts` — legge `req`, chiama il DAO, scrive `res`. Niente SQL.
+- `services/<risorsa>Service.ts` — **solo** per le risorse con logica di business (es. acquisti: crediti residui,
+  posti per ruolo, transazioni su più tabelle). Funzioni con dati in ingresso e in uscita, senza `req`/`res` e
+  senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
+  ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
+  (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti).
+- `controllers/<risorsa>Controller.ts` — legge `req`, chiama il service (o il DAO), scrive `res`. Niente SQL.
 - `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
   `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione.
 
 Validazione dell'input con **express-validator**:
 
-- Nel file delle route: le catene `body(...)`, poi il middleware `validate` (`middlewares/validate.ts`), poi il
-  controller. Se una regola fallisce, `validate` risponde `400 { error: 'Dati non validi', dettagli: [{ campo,
-  messaggio }] }`. I messaggi sono in italiano; `body(campo, messaggio)` imposta il messaggio di tutta la catena.
+- Nel file delle route: le catene `body(...)` / `param(...)`, poi il middleware `validate`
+  (`middlewares/validate.ts`), poi il controller. Se una regola fallisce, `validate` risponde `400 { error: 'Dati non
+  validi', dettagli: [{ campo, messaggio }] }`. I messaggi sono in italiano; `body(campo, messaggio)` imposta il
+  messaggio di tutta la catena.
+- Le regole usate da più route sono **funzioni** che restituiscono una catena nuova (`regolaNome()`,
+  `regolaIdAsta()`...), mai costanti condivise: `.optional()` e simili modificano la catena su cui sono chiamati.
+- Gli id nel path si validano con `param('id', ...).isInt({ min: 1 }).toInt()`.
+- PATCH (modifica parziale): regole con `.optional()` (campo assente ammesso, `null` rifiutato), `oneOf([...])` per
+  chiedere almeno un campo, `body('<campo>').not().exists()` per rifiutare i campi non modificabili.
 - Nel controller i dati si leggono con `matchedData(req)`, mai da `req.body`: contiene solo i campi validati, già
   ripuliti (`trim`, `toInt`).
 - **Insidia**: `isIn`, `isInt` e gli altri validatori standard controllano **ogni elemento** se il valore è un
   array, quindi `["classic"]` o `[5, 7]` passerebbero. Ogni catena deve iniziare con `.isString().bail()` (campi
   testo) o `.not().isArray().bail()` (campi numerici).
 
-Risposte: `201` con l'oggetto creato (letto con `INSERT ... RETURNING` nel DAO), `400` per input non validi.
+Risposte: `201` con l'oggetto creato e `200` con l'oggetto modificato (letti con `INSERT/UPDATE ... RETURNING` nel
+DAO), `400` per input non validi, `404` se la risorsa non esiste, `409` se una regola di business è violata.
 
-Non servono `try/catch` per gli errori imprevisti: better-sqlite3 è sincrono, Express 5 passa le eccezioni al
-middleware di errore finale in `index.ts`. Questo risponde `500 { "error": ... }` in JSON e logga l'errore; gli
-errori 4xx generati da Express stesso (es. JSON malformato) vengono restituiti con il loro stato, senza log.
+Errori: per quelli previsti (404, 409) controller e service lanciano `new HttpError(status, messaggio)`
+(`utils/HttpError.ts`). Non servono `try/catch`: better-sqlite3 è sincrono ed Express 5 passa le eccezioni al
+middleware di errore finale in `index.ts`, che risponde:
+
+- `HttpError` → il suo status con `{ error: messaggio }`;
+- errori 4xx generati da Express stesso (es. JSON malformato) → il loro status, `{ error: 'Richiesta non valida' }`;
+- tutto il resto → `500 { error: 'Errore interno del server' }`, e l'errore viene loggato.
+
+Un `HttpError` lanciato dentro `db.transaction(...)` annulla anche le modifiche fatte fino a quel punto.
 
 ## Comandi
 

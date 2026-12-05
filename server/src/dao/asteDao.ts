@@ -11,6 +11,9 @@ export interface Asta {
 
 export type NuovaAsta = Omit<Asta, 'id'>;
 
+export type DatiModificabiliAsta = Pick<Asta, 'nome' | 'nFantallenatori'>;
+export type ModificaAsta = Partial<DatiModificabiliAsta>;
+
 export function getAllAste(): Asta[] {
   return db
     .prepare<[], Asta>(
@@ -19,6 +22,16 @@ export function getAllAste(): Asta[] {
        ORDER BY id`,
     )
     .all();
+}
+
+export function getAstaById(id: number): Asta | undefined {
+  return db
+    .prepare<[number], Asta>(
+      `SELECT id, nome, tipo, n_fantallenatori AS nFantallenatori
+       FROM Aste
+       WHERE id = ?`,
+    )
+    .get(id);
 }
 
 export function createAsta(asta: NuovaAsta): Asta {
@@ -34,4 +47,15 @@ export function createAsta(asta: NuovaAsta): Asta {
     throw new Error('INSERT in Aste non ha restituito la riga creata');
   }
   return creata;
+}
+
+export function updateAsta(id: number, dati: DatiModificabiliAsta): Asta | undefined {
+  return db
+    .prepare<[string, number, number], Asta>(
+      `UPDATE Aste
+       SET nome = ?, n_fantallenatori = ?
+       WHERE id = ?
+       RETURNING id, nome, tipo, n_fantallenatori AS nFantallenatori`,
+    )
+    .get(dati.nome, dati.nFantallenatori, id);
 }

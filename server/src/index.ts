@@ -2,6 +2,7 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import asteRouter from './routes/asteRoutes.js';
+import { HttpError } from './utils/HttpError.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
@@ -16,6 +17,11 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/aste', asteRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+
   const status =
     typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number'
       ? err.status
