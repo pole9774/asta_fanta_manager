@@ -22,8 +22,7 @@ export function getGiocatoriByAstaERuolo(astaId: number, ruolo: string): Giocato
     .prepare<[number, string], Giocatore>(
       `SELECT ${COLONNE}
        FROM Giocatori
-       WHERE asta_id = ? AND ruolo = ?
-       ORDER BY index_ruolo, id`,
+       WHERE asta_id = ? AND ruolo = ?`,
     )
     .all(astaId, ruolo);
 }
@@ -38,12 +37,12 @@ export function getGiocatoreById(id: number): Giocatore | undefined {
     .get(id);
 }
 
-export function countGiocatoriByAstaERuolo(astaId: number, ruolo: string): number {
+export function countClassificatiByAstaERuolo(astaId: number, ruolo: string): number {
   const riga = db
     .prepare<[number, string], { n: number }>(
       `SELECT COUNT(*) AS n
        FROM Giocatori
-       WHERE asta_id = ? AND ruolo = ?`,
+       WHERE asta_id = ? AND ruolo = ? AND index_ruolo IS NOT NULL`,
     )
     .get(astaId, ruolo);
 
@@ -52,14 +51,12 @@ export function countGiocatoriByAstaERuolo(astaId: number, ruolo: string): numbe
 
 export function createGiocatore(g: NuovoGiocatore): Giocatore {
   const creato = db
-    .prepare<[number, string, string, string, number, string, string, string], Giocatore>(
-      `INSERT INTO Giocatori (asta_id, nome, squadra, ruolo, index_ruolo, ruolo_mantra, note)
-       VALUES (?, ?, ?, ?,
-               (SELECT COALESCE(MAX(index_ruolo), 0) + 1 FROM Giocatori WHERE asta_id = ? AND ruolo = ?),
-               ?, ?)
+    .prepare<[number, string, string, string, string, string], Giocatore>(
+      `INSERT INTO Giocatori (asta_id, nome, squadra, ruolo, ruolo_mantra, note)
+       VALUES (?, ?, ?, ?, ?, ?)
        RETURNING ${COLONNE}`,
     )
-    .get(g.astaId, g.nome, g.squadra, g.ruolo, g.astaId, g.ruolo, g.ruoloMantra, g.note);
+    .get(g.astaId, g.nome, g.squadra, g.ruolo, g.ruoloMantra, g.note);
 
   if (!creato) {
     throw new Error('INSERT in Giocatori non ha restituito la riga creata');
@@ -75,9 +72,9 @@ export function shiftIndexRuolo(astaId: number, ruolo: string, da: number, a: nu
   ).run(delta, astaId, ruolo, da, a);
 }
 
-export function updateIndexRuolo(id: number, indexRuolo: number): Giocatore | undefined {
+export function updateIndexRuolo(id: number, indexRuolo: number | null): Giocatore | undefined {
   return db
-    .prepare<[number, number], Giocatore>(
+    .prepare<[number | null, number], Giocatore>(
       `UPDATE Giocatori
        SET index_ruolo = ?
        WHERE id = ?

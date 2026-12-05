@@ -15,9 +15,11 @@ acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento 
 (endpoint `GET /api/health` e una pagina che lo interroga), il database e gli endpoint delle aste:
 `GET /api/aste`, `GET /api/aste/:id`, `POST /api/aste`, `PATCH /api/aste/:id` (nome e/o `nFantallenatori`; il tipo
 non è modificabile e `nFantallenatori` non può scendere sotto i fantallenatori già iscritti → 409).
-Giocatori: `GET /api/aste/:astaId/giocatori?ruolo=X` (ordinati per `indexRuolo`), `POST /api/aste/:astaId/giocatori`,
-`PUT /api/giocatori/:id/index-ruolo` (risponde con tutti i giocatori di quel ruolo nel nuovo ordine),
-`PUT /api/giocatori/:id/note`, `PUT /api/giocatori/:id/squadra`.
+Giocatori: `GET /api/aste/:astaId/giocatori?ruolo=X` (classificati e non, **senza ordinamento**: lo fa il client),
+`POST /api/aste/:astaId/giocatori` (nasce non classificato), `PUT /api/giocatori/:id/classificato`
+(`{ classificato: boolean }`), `PUT /api/giocatori/:id/index-ruolo` (solo per i classificati, altrimenti 409),
+`PUT /api/giocatori/:id/note`, `PUT /api/giocatori/:id/squadra`. I due route che cambiano `index_ruolo` rispondono con
+tutti i giocatori di quel ruolo, perché cambiano anche gli altri.
 
 ## Struttura
 
@@ -54,8 +56,10 @@ Vincoli da rispettare nel codice:
   entrambe le tabelle nella stessa `db.transaction(...)`. Il cascade dalla cancellazione di un fantallenatore
   elimina i suoi acquisti ma **non** rimette `acquistato` a 0: va fatto a mano.
 - `Giocatori.index_ruolo` è l'ordine di appetibilità dentro `asta_id` + `ruolo` (mai `ruolo_mantra`, anche nelle aste
-  mantra), con valori 1..n senza buchi: un giocatore nuovo prende `MAX + 1`, uno spostamento fa scalare gli altri
-  (`giocatoriService.spostaGiocatore`). Se in futuro si cancellano giocatori, gli indici vanno ricompattati.
+  mantra). `NULL` = giocatore **non classificato** (stato iniziale alla creazione); i classificati hanno valori 1..n
+  senza buchi. Classificare mette in fondo (n + 1), declassificare rimette a `NULL` e fa scalare quelli dopo, uno
+  spostamento fa scalare quelli in mezzo (`giocatoriService`). Se in futuro si cancellano giocatori classificati,
+  gli indici vanno ricompattati.
   `ruolo` e `ruolo_mantra` sono testo libero, senza `CHECK`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
@@ -72,7 +76,7 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
   ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
   (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e
-  `giocatoriService.ts` solo `spostaGiocatore`).
+  `giocatoriService.ts` solo `spostaGiocatore` e `setClassificato`).
 - `controllers/<risorsa>Controller.ts` — legge `req`, chiama il service (o il DAO), scrive `res`. Niente SQL.
 - `routes/<risorsa>Routes.ts` — un `Router` che associa i path ai controller; viene montato in `index.ts` con
   `app.use('/api/<risorsa>', router)`. Qui stanno anche le regole di validazione. Le operazioni su una risorsa

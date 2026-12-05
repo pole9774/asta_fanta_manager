@@ -4,6 +4,7 @@ import type { ValidationChain } from 'express-validator';
 import {
   createGiocatore,
   getGiocatoriAsta,
+  updateClassificato,
   updateIndexRuolo,
   updateNote,
   updateSquadra,
@@ -78,6 +79,14 @@ giocatoriAstaRouter.post(
 const router = Router();
 
 router.put('/:id/index-ruolo', regolaIdGiocatore(), regolaIndexRuolo(), validate, updateIndexRuolo);
+
+router.put(
+  '/:id/classificato',
+  regolaIdGiocatore(),
+  body('classificato', 'classificato deve essere true o false').custom((v) => typeof v === 'boolean'),
+  validate,
+  updateClassificato,
+);
 
 router.put('/:id/note', regolaIdGiocatore(), regolaNote(), validate, updateNote);
 

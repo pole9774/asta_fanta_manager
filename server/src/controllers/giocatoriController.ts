@@ -29,6 +29,11 @@ export function updateIndexRuolo(req: Request, res: Response) {
   res.json(giocatoriService.spostaGiocatore(id, indexRuolo));
 }
 
+export function updateClassificato(req: Request, res: Response) {
+  const { id, classificato } = matchedData<{ id: number; classificato: boolean }>(req);
+  res.json(giocatoriService.setClassificato(id, classificato));
+}
+
 export function updateNote(req: Request, res: Response) {
   const { id, note } = matchedData<{ id: number; note: string }>(req);
   const giocatore = giocatoriDao.updateNote(id, note);
