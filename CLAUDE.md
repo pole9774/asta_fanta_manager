@@ -141,6 +141,24 @@ middleware di errore finale in `index.ts`, che risponde:
 
 Un `HttpError` lanciato dentro `db.transaction(...)` annulla anche le modifiche fatte fino a quel punto.
 
+## Client: modulo API
+
+Tutte le chiamate al server passano da `client/src/api/` (i componenti importano da `'./api'`, mai `fetch` diretto):
+
+- `http.ts` — `richiesta()` con le scorciatoie `get/post/put/patch/del`: aggiunge `VITE_API_URL` + `/api`, manda il
+  body come JSON, restituisce il JSON (o `undefined` per i `204`). Se la risposta non è ok lancia **`ApiError`**
+  con `status` (0 = server non raggiungibile), `message` (il testo `error` del server, già in italiano) e
+  `dettagli` (`[{ campo, messaggio }]` per i 400 di validazione). Nei componenti: `try/catch` +
+  `e instanceof ApiError`.
+- `types.ts` — **copia** dei tipi JSON del server (i due progetti sono separati): quando cambia un endpoint o un DAO
+  del server, va aggiornato anche questo file.
+- Un file per risorsa (`aste.ts`, `giocatori.ts`, `fantallenatori.ts`, `acquisti.ts`, `health.ts`) con una funzione
+  per endpoint; `index.ts` riesporta tutto.
+
+Per provare il client senza toccare il DB reale: server con `PORT=3002 DB_PATH=<copia>` e Vite con
+`VITE_API_URL=http://localhost:3002` sulla 5173 (l'unica origine ammessa dal CORS; la variabile d'ambiente vince su
+`.env.development`).
+
 ## Comandi
 
 | Dove      | Comando             | Cosa fa                                             |

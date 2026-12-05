@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
-
-const API_URL = import.meta.env.VITE_API_URL
+import { ApiError, getHealth } from './api'
 
 function App() {
   const [status, setStatus] = useState('in attesa...')
 
   useEffect(() => {
-    fetch(`${API_URL}/api/health`)
-      .then((res) => res.json())
-      .then((data: { status: string }) => setStatus(data.status))
-      .catch(() => setStatus('server non raggiungibile'))
+    getHealth()
+      .then((data) => setStatus(data.status))
+      .catch((e: unknown) => setStatus(e instanceof ApiError ? e.message : 'errore sconosciuto'))
   }, [])
 
   return (
