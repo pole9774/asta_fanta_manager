@@ -10,6 +10,8 @@ import { testoErrore } from '../utils/errori'
 import { ordinaGiocatori, rimuoviGiocatore, rinumera } from '../utils/giocatori'
 import { nomeRuolo, ruoliAsta, stileRuolo } from '../utils/ruoli'
 import FormAssegna from './FormAssegna'
+import FormImportaGiocatori from './FormImportaGiocatori'
+import FormImportaStatistiche from './FormImportaStatistiche'
 import FormNuovoGiocatore from './FormNuovoGiocatore'
 import Modale from './Modale'
 import RigaGiocatore from './RigaGiocatore'
@@ -36,6 +38,8 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuolo
   const [erroreOrdine, setErroreOrdine] = useState<string | null>(null)
   const [creazioneAperta, setCreazioneAperta] = useState(false)
   const [daAssegnare, setDaAssegnare] = useState<Giocatore | null>(null)
+  const [importazione, setImportazione] = useState<'giocatori' | 'statistiche' | null>(null)
+  const [versione, setVersione] = useState(0)
 
   const sensori = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -59,7 +63,7 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuolo
     return () => {
       attuale = false
     }
-  }, [asta.id, ruolo])
+  }, [asta.id, ruolo, versione])
 
   const caricamento = ruoloCaricato !== ruolo
   const nome = nomeRuolo(asta.tipo, ruolo)
@@ -80,6 +84,8 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuolo
   const rimuovi = (g: Giocatore) => setGiocatori((prec) => rimuoviGiocatore(prec, g))
   const chiudiCreazione = () => setCreazioneAperta(false)
   const chiudiAssegna = () => setDaAssegnare(null)
+  const chiudiImportazione = () => setImportazione(null)
+  const ricarica = () => setVersione((v) => v + 1)
 
   function creati(righe: Giocatore[]) {
     setGiocatori((prec) => [...prec, ...righe.filter((r) => r.ruolo === ruolo)])
@@ -159,9 +165,17 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuolo
             )
           })}
         </div>
-        <button type="button" className={classi.pulsantePrimario} onClick={() => setCreazioneAperta(true)}>
-          + Nuovo giocatore
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={classi.pulsanteSecondario} onClick={() => setImportazione('giocatori')}>
+            Importa giocatori
+          </button>
+          <button type="button" className={classi.pulsanteSecondario} onClick={() => setImportazione('statistiche')}>
+            Importa statistiche
+          </button>
+          <button type="button" className={classi.pulsantePrimario} onClick={() => setCreazioneAperta(true)}>
+            + Nuovo giocatore
+          </button>
+        </div>
       </div>
 
       {caricamento ? (
@@ -216,6 +230,12 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuolo
         </>
       )}
 
+      <Modale aperta={importazione === 'giocatori'} titolo="Importa giocatori" onChiudi={chiudiImportazione}>
+        <FormImportaGiocatori astaId={asta.id} onImportato={ricarica} onChiudi={chiudiImportazione} />
+      </Modale>
+      <Modale aperta={importazione === 'statistiche'} titolo="Importa statistiche" onChiudi={chiudiImportazione}>
+        <FormImportaStatistiche astaId={asta.id} onImportato={ricarica} onChiudi={chiudiImportazione} />
+      </Modale>
       <Modale aperta={creazioneAperta} titolo="Nuovo giocatore" onChiudi={chiudiCreazione}>
         <FormNuovoGiocatore asta={asta} ruoloIniziale={ruolo} onCreati={creati} onAnnulla={chiudiCreazione} />
       </Modale>

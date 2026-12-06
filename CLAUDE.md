@@ -24,6 +24,11 @@ riga nel classic, una per ruolo nel mantra; nasce non classificato; 409 se il no
 i classificati, altrimenti 409), `PATCH /api/giocatori/:id` (`squadra` e/o `note`, su tutte le righe del nome;
 risponde con la riga `:id`). I due route che cambiano `index_ruolo` rispondono con tutti i giocatori di quel ruolo,
 perché cambiano anche gli altri.
+Importazioni (una transazione, `200` con l'esito): `POST /api/aste/:astaId/giocatori/importa`
+(`{ giocatori: [{ nome, squadra, ruolo, ruoloMantra }] }`, fino a 5000; usa `ruolo` nel classic e `ruoloMantra` nel
+mantra, salta i nomi già presenti, mette in `scartati` con il motivo quelli con un ruolo non valido →
+`{ importati, giaPresenti, scartati }`) e `POST /api/aste/:astaId/giocatori/importa-note` (`{ note: [{ nome, note }] }`:
+scrive la nota su tutte le righe del nome solo se è vuota → `{ aggiornati, giaConNote, nonTrovati }`).
 Fantallenatori: `GET /api/aste/:astaId/fantallenatori` (ordinati per `id`), `POST /api/aste/:astaId/fantallenatori`
 (409 se l'asta ha già `nFantallenatori` iscritti o il nome è già usato nell'asta), `PATCH /api/fantallenatori/:id`
 (nome, `maxCrediti` e posti per ruolo; 409 per nome duplicato). JSON piatto come le colonne: `maxCrediti`,
@@ -89,7 +94,8 @@ Vincoli da rispettare nel codice:
   spostamento fa scalare quelli in mezzo, cancellare un classificato fa scalare quelli dopo (`giocatoriService`).
   `ruolo` e `ruolo_mantra` sono testo senza `CHECK` nel DB, ma la creazione accetta solo i ruoli di
   `server/src/utils/ruoli.ts` (classic P/D/C/A; mantra P, Dc, Dd, Ds, B, M, E, C, T, W, A, Pc), normalizzati
-  (maiuscole/minuscole, ruoli mantra nell'ordine della lista). Il client ne ha una copia in `client/src/utils/ruoli.ts`.
+  (maiuscole/minuscole, ruoli mantra nell'ordine della lista; "Por", come nei file di Fantacalcio, diventa "P"). Il
+  client ne ha una copia in `client/src/utils/ruoli.ts`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
 
@@ -105,8 +111,8 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
   ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
   (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e `deleteAsta`;
-  `giocatoriService.ts` `createGiocatore`, `updateGiocatore`, `spostaGiocatore`, `setClassificato` e
-  `deleteGiocatore`; `fantallenatoriService.ts` ha
+  `giocatoriService.ts` `createGiocatore`, `updateGiocatore`, `spostaGiocatore`, `setClassificato`,
+  `deleteGiocatore`, `importaGiocatori` e `importaNote`; `fantallenatoriService.ts` ha
   create, update e delete, con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui
   valori uniti a quelli salvati, più `verificaRosa` sugli acquisti già fatti; `acquistiService.ts` ha create, update,
   delete e `verificaRosa`). Le cancellazioni vanno sempre nel service: leggono (404), controllano (409), cancellano,
@@ -197,6 +203,17 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   `public/teams/<Squadra>.png` (`utils/squadre.ts`, con `default.png` se manca): la squadra è testo libero, i loghi
   sono suggerimenti nel `<datalist>`. Chi aggiunge un logo deve aggiungere la squadra anche a `SQUADRE`; il confronto
   con la squadra scritta ignora maiuscole e minuscole.
+- Importazione da Excel (pulsanti nella scheda Giocatori, popup `FormImportaGiocatori` e `FormImportaStatistiche`,
+  esito in `EsitoImportazione`): il file si legge **nel client** con `read-excel-file` (caricata con `import()`
+  dinamico, solo quando serve) in `utils/excel.ts`, e al server va il JSON. Gli errori sul file sono `ErroreFile`
+  (`utils/errori.ts`), mostrati da `testoErrore`. Esempi dei due file in `client/docs`.
+  - Lista calciatori (primo foglio, intestazione nella riga 1): B nome, C `*` = fuori lista (non si importa), D
+    squadra, F ruolo classic, G ruolo mantra.
+  - Statistiche (primo foglio "Tutti", intestazione nelle righe 1–2): B ruolo classic, D nome, F pv, G mv, H fm, I gol,
+    J gol subiti, O assist. Nota: portieri `Stagione 2026-27: 13pv 10gs - 6.50mv 5.96fm`, gli altri
+    `Stagione 2026-27: 9pv 3g 1a - 5.94mv 6.89fm` (anche con 0 pv). La stagione è un testo obbligatorio, precompilato
+    dal nome del file (`..._2026_27.xlsx` → `2026-27`).
+  - Dopo un'importazione `ElencoGiocatori` ricarica il ruolo corrente (contatore `versione` nelle dipendenze del GET).
 - Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (form, righe, `Modale`, `BadgeTipo`,
   `SelettoreTema`...), `utils/` le funzioni e costanti non-componente (la regola oxlint
   `react/only-export-components` vuole che un `.tsx` esporti solo componenti).

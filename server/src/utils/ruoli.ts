@@ -7,6 +7,8 @@ export const RUOLI_MANTRA = ['P', 'Dc', 'Dd', 'Ds', 'B', 'M', 'E', 'C', 'T', 'W'
 
 export const MAX_RUOLI_MANTRA = 3;
 
+const SINONIMI_MANTRA: Record<string, string> = { por: 'P' };
+
 export const isRuoloClassic = (ruolo: string): ruolo is RuoloClassic =>
   (RUOLI_CLASSIC as readonly string[]).includes(ruolo);
 
@@ -18,7 +20,8 @@ export function normalizzaRuoliMantra(testo: string): string[] {
 
   const scelti = new Set<string>();
   for (const parte of parti) {
-    const ruolo = RUOLI_MANTRA.find((r) => r.toLowerCase() === parte.toLowerCase());
+    const minuscolo = parte.toLowerCase();
+    const ruolo = SINONIMI_MANTRA[minuscolo] ?? RUOLI_MANTRA.find((r) => r.toLowerCase() === minuscolo);
     if (!ruolo) {
       throw new HttpError(400, `Ruolo mantra "${parte}" non riconosciuto: i ruoli sono ${RUOLI_MANTRA.join(', ')}`);
     }

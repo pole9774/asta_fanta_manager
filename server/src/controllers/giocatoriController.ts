@@ -4,7 +4,7 @@ import * as asteDao from '../dao/asteDao.js';
 import * as giocatoriDao from '../dao/giocatoriDao.js';
 import type { ModificaGiocatore } from '../dao/giocatoriDao.js';
 import * as giocatoriService from '../services/giocatoriService.js';
-import type { DatiNuovoGiocatore } from '../services/giocatoriService.js';
+import type { DatiNuovoGiocatore, GiocatoreDaImportare, NotaDaImportare } from '../services/giocatoriService.js';
 import { HttpError } from '../utils/HttpError.js';
 
 function verificaAsta(astaId: number) {
@@ -43,4 +43,14 @@ export function deleteGiocatore(req: Request, res: Response) {
   const { id } = matchedData<{ id: number }>(req);
   giocatoriService.deleteGiocatore(id);
   res.status(204).end();
+}
+
+export function importaGiocatori(req: Request, res: Response) {
+  const { astaId, giocatori } = matchedData<{ astaId: number; giocatori: GiocatoreDaImportare[] }>(req);
+  res.json(giocatoriService.importaGiocatori(astaId, giocatori));
+}
+
+export function importaNote(req: Request, res: Response) {
+  const { astaId, note } = matchedData<{ astaId: number; note: NotaDaImportare[] }>(req);
+  res.json(giocatoriService.importaNote(astaId, note));
 }

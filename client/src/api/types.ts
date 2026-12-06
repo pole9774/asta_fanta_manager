@@ -32,6 +32,30 @@ export interface NuovoGiocatore {
 
 export type ModificaGiocatore = Partial<Pick<Giocatore, 'squadra' | 'note'>>
 
+export interface GiocatoreDaImportare {
+  nome: string
+  squadra: string
+  ruolo: string
+  ruoloMantra: string
+}
+
+export interface EsitoImportazioneGiocatori {
+  importati: number
+  giaPresenti: number
+  scartati: { nome: string; motivo: string }[]
+}
+
+export interface NotaDaImportare {
+  nome: string
+  note: string
+}
+
+export interface EsitoImportazioneNote {
+  aggiornati: number
+  giaConNote: number
+  nonTrovati: number
+}
+
 export interface Fantallenatore {
   id: number
   astaId: number

@@ -4,6 +4,8 @@ import {
   createGiocatore,
   deleteGiocatore,
   getGiocatoriAsta,
+  importaGiocatori,
+  importaNote,
   updateClassificato,
   updateGiocatore,
   updateIndexRuolo,
@@ -55,6 +57,46 @@ giocatoriAstaRouter.post(
   regolaNote(),
   validate,
   createGiocatore,
+);
+
+const regolaTestoFacoltativo = (campo: string, etichetta: string, max: number) =>
+  body(campo)
+    .default('')
+    .isString()
+    .withMessage(`${etichetta} deve essere un testo`)
+    .bail()
+    .trim()
+    .isLength({ max })
+    .withMessage(`${etichetta} può avere al massimo ${max} caratteri`);
+
+const MAX_IMPORTAZIONE = 5000;
+
+giocatoriAstaRouter.post(
+  '/importa',
+  regolaIdAsta(),
+  body('giocatori', `giocatori deve essere un elenco da 1 a ${MAX_IMPORTAZIONE} elementi`).isArray({
+    min: 1,
+    max: MAX_IMPORTAZIONE,
+  }),
+  regolaTestoObbligatorio(body('giocatori.*.nome'), 'Il nome', 100),
+  regolaTestoObbligatorio(body('giocatori.*.squadra'), 'La squadra', 100, true),
+  regolaTestoFacoltativo('giocatori.*.ruolo', 'Il ruolo', 20),
+  regolaTestoFacoltativo('giocatori.*.ruoloMantra', 'Il ruolo mantra', 50),
+  validate,
+  importaGiocatori,
+);
+
+giocatoriAstaRouter.post(
+  '/importa-note',
+  regolaIdAsta(),
+  body('note', `note deve essere un elenco da 1 a ${MAX_IMPORTAZIONE} elementi`).isArray({
+    min: 1,
+    max: MAX_IMPORTAZIONE,
+  }),
+  regolaTestoObbligatorio(body('note.*.nome'), 'Il nome', 100),
+  regolaTestoObbligatorio(body('note.*.note'), 'La nota', 1000, true),
+  validate,
+  importaNote,
 );
 
 const router = Router();
