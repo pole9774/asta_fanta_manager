@@ -192,7 +192,9 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   **ripete le regole di `acquistiService.verificaRosa`**: se cambiano nel server, va aggiornato. Popup:
   `FormFantallenatore` (creazione, con i valori dell'ultimo fantallenatore, e modifica, con Elimina solo senza
   acquisti; dal nome in testa alla colonna) e `FormAcquisto` (dal clic su una riga: riassegna fantallenatore e/o
-  crediti, annulla l'acquisto).
+  crediti, annulla l'acquisto). "Esporta acquisti" (accanto a "+ Nuovo fantallenatore") scarica `<nome_asta>.txt`
+  (spazi e caratteri non ammessi → `_`), generato nel client da `utils/esporta.ts` senza chiamate al server: un
+  blocco per fantallenatore (spesi e residui da `statoRosa`, righe in ordine `ordinaRosa`) con colonne allineate.
 - Intestazione della colonna e riepilogo usano gli stessi componenti: `CreditiRosa` ("312 cr · max 290" o "rosa
   completa") e `ConteggiRosa` (badge per ruolo, pieni quando il ruolo è completo).
 - Riepilogo dei fantallenatori nella scheda Giocatori (`components/RiepilogoFantallenatori.tsx`, dati dal contesto,

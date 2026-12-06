@@ -6,6 +6,7 @@ import FormFantallenatore from '../components/FormFantallenatore'
 import Modale from '../components/Modale'
 import { classi } from '../utils/classi'
 import { useContestoAsta } from '../utils/contestoAsta'
+import { nomeFileAsta, scaricaTesto, testoAcquisti } from '../utils/esporta'
 
 function SchedaFantallenatori() {
   const {
@@ -38,15 +39,26 @@ function SchedaFantallenatori() {
             {fantallenatori.length}/{asta.nFantallenatori}
           </span>
         </p>
-        <button
-          type="button"
-          className={classi.pulsantePrimario}
-          onClick={() => setCreazioneAperta(true)}
-          disabled={piena}
-          title={piena ? `L'asta ha già tutti i ${asta.nFantallenatori} fantallenatori previsti` : undefined}
-        >
-          + Nuovo fantallenatore
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={classi.pulsanteSecondario}
+            onClick={() => scaricaTesto(nomeFileAsta(asta), testoAcquisti(asta, fantallenatori, acquisti))}
+            disabled={acquisti.length === 0}
+            title={acquisti.length === 0 ? 'Nessun acquisto da esportare' : undefined}
+          >
+            Esporta acquisti
+          </button>
+          <button
+            type="button"
+            className={classi.pulsantePrimario}
+            onClick={() => setCreazioneAperta(true)}
+            disabled={piena}
+            title={piena ? `L'asta ha già tutti i ${asta.nFantallenatori} fantallenatori previsti` : undefined}
+          >
+            + Nuovo fantallenatore
+          </button>
+        </div>
       </div>
 
       {fantallenatori.length === 0 ? (
