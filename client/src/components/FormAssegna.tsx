@@ -12,7 +12,6 @@ interface Props {
   onAnnulla: () => void
 }
 
-// Le regole della rosa (posti per ruolo, crediti) le controlla il server: il suo 409 compare qui.
 function FormAssegna({ giocatore, fantallenatori, onAssegnato, onAnnulla }: Props) {
   const [fantallenatoreId, setFantallenatoreId] = useState('')
   const [crediti, setCrediti] = useState('')

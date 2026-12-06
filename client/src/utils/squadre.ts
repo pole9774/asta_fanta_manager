@@ -1,4 +1,3 @@
-// Le squadre che hanno un logo in public/teams/<Squadra>.png (quando si aggiunge un logo va aggiunto qui).
 export const SQUADRE = [
   'Atalanta',
   'Bologna',
@@ -22,7 +21,6 @@ export const SQUADRE = [
   'Venezia',
 ]
 
-// La squadra è un testo libero: si confronta senza badare a maiuscole e minuscole, e senza logo si usa default.png.
 export function logoSquadra(squadra: string): string {
   const cercata = squadra.trim().toLowerCase()
   const trovata = SQUADRE.find((s) => s.toLowerCase() === cercata)

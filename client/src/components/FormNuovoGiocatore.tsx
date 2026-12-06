@@ -15,13 +15,11 @@ interface Props {
   onAnnulla: () => void
 }
 
-// Una scelta di ruolo (casella o radio) nel colore del ruolo: piena se scelta, tinta leggera altrimenti.
 const classiScelta = (stile: StileRuolo, scelto: boolean) =>
   `flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium has-disabled:cursor-not-allowed has-disabled:opacity-40 ${
     scelto ? stile.pieno : `${stile.leggero} text-slate-800 dark:text-slate-100`
   }`
 
-// Nel mantra si scelgono da 1 a 3 ruoli: il server crea una riga per ruolo.
 function FormNuovoGiocatore({ asta, ruoloIniziale, onCreati, onAnnulla }: Props) {
   const idSquadre = useId()
   const nomeGruppoRuolo = useId()
@@ -36,7 +34,6 @@ function FormNuovoGiocatore({ asta, ruoloIniziale, onCreati, onAnnulla }: Props)
   const mantra = asta.tipo === 'mantra'
 
   function cambiaRuoloMantra(r: string, scelto: boolean) {
-    // Ricostruiti nell'ordine della lista, così "Dc/Dd" esce sempre uguale.
     setRuoliMantra((prec) => RUOLI_MANTRA.filter((x) => (x === r ? scelto : prec.includes(x))))
   }
 

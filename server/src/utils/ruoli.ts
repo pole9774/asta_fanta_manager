@@ -10,7 +10,6 @@ export const MAX_RUOLI_MANTRA = 3;
 export const isRuoloClassic = (ruolo: string): ruolo is RuoloClassic =>
   (RUOLI_CLASSIC as readonly string[]).includes(ruolo);
 
-// "dc / Dd" → ['Dc', 'Dd']: ruoli canonici, nell'ordine di RUOLI_MANTRA. Lancia 400 se il testo non è valido.
 export function normalizzaRuoliMantra(testo: string): string[] {
   const parti = testo.split('/').map((p) => p.trim());
   if (parti.some((p) => p === '')) {

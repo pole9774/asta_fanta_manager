@@ -1,6 +1,5 @@
 import type { TipoAsta } from '../api'
 
-// Copia di server/src/utils/ruoli.ts: vanno tenuti allineati.
 export const RUOLI_CLASSIC = ['P', 'D', 'C', 'A'] as const
 export const RUOLI_MANTRA = ['P', 'Dc', 'Dd', 'Ds', 'B', 'M', 'E', 'C', 'T', 'W', 'A', 'Pc'] as const
 export const MAX_RUOLI_MANTRA = 3
@@ -14,9 +13,11 @@ const NOMI_RUOLI_CLASSIC: Record<string, string> = {
   A: 'Attaccanti',
 }
 
-// Nome da mostrare per un ruolo: per esteso nel classic, la sigla così com'è nel mantra.
 export const nomeRuolo = (tipo: TipoAsta, ruolo: string): string =>
   (tipo === 'classic' ? NOMI_RUOLI_CLASSIC[ruolo] : undefined) ?? ruolo
+
+export const ruoliGiocatore = (tipo: TipoAsta, g: { ruolo: string; ruoloMantra: string }): string[] =>
+  tipo === 'classic' ? [g.ruolo] : g.ruoloMantra.split('/')
 
 export interface StileRuolo {
   pieno: string
@@ -51,7 +52,6 @@ const ROSSO: StileRuolo = {
   pieno: 'bg-[rgb(242,40,0)] text-white',
   leggero: 'bg-[rgb(242,40,0)]/15 hover:bg-[rgb(242,40,0)]/35',
 }
-// Per un ruolo non riconosciuto (il DB accetta testo libero).
 const NEUTRO: StileRuolo = {
   pieno: 'bg-slate-500 text-white',
   leggero: 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600',

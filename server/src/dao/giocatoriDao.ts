@@ -12,7 +12,6 @@ export interface Giocatore {
   acquistato: 0 | 1;
 }
 
-// Una riga da inserire (nel mantra un giocatore ne ha una per ruolo).
 export type NuovoGiocatore = Pick<Giocatore, 'astaId' | 'nome' | 'squadra' | 'ruolo' | 'ruoloMantra' | 'note'>;
 
 export type ModificaGiocatore = Partial<Pick<Giocatore, 'squadra' | 'note'>>;
@@ -108,7 +107,6 @@ export function updateIndexRuolo(id: number, indexRuolo: number | null): Giocato
     .get(indexRuolo, id);
 }
 
-// Aggiorna tutte le righe del giocatore (nel mantra una per ruolo); i campi assenti restano invariati.
 export function updateGiocatoriByNome(astaId: number, nome: string, modifiche: ModificaGiocatore): void {
   db.prepare<[{ astaId: number; nome: string; squadra: string | null; note: string | null }]>(
     `UPDATE Giocatori

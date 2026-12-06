@@ -171,9 +171,22 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
 
 - Routing: `<BrowserRouter>` in `main.tsx`; le `<Routes>` e il layout comune (intestazione + contenitore) stanno in
   `App.tsx`. Route attuali: `/` → `pages/ListaAste.tsx` (elenco, creazione nel popup "Nuova asta", modifica in riga
-  ed eliminazione delle aste), `/aste/:id` → `pages/PaginaAsta.tsx` (carica asta, fantallenatori e acquisti e mostra
-  `ElencoGiocatori`), il resto → `/`. Gli import vengono da `'react-router'` (non esiste più `react-router-dom`).
-- Pagina dell'asta (`components/ElencoGiocatori.tsx`): un ruolo alla volta, scelto dal menu e salvato nell'URL
+  ed eliminazione delle aste), `/aste/:id` → `pages/PaginaAsta.tsx`, il resto → `/`. Gli import vengono da
+  `'react-router'` (non esiste più `react-router-dom`).
+- `PaginaAsta` è il layout dell'asta: carica una volta asta, fantallenatori e acquisti, mostra le schede (`NavLink`) e
+  passa dati e callback alle route figlie con `<Outlet context>`; le schede li leggono con `useContestoAsta()`
+  (`utils/contestoAsta.ts`). Figlie: index → `pages/SchedaGiocatori.tsx` (`ElencoGiocatori`), `fantallenatori` →
+  `pages/SchedaFantallenatori.tsx`. Il link Giocatori riporta all'ultimo ruolo scelto. Sulla scheda Fantallenatori
+  `App.tsx` (con `useMatch`) toglie il `max-w-6xl` a intestazione e contenuto.
+- Scheda Fantallenatori: una colonna per fantallenatore (`components/ColonnaFantallenatore.tsx`) in una griglia
+  `repeat(N, minmax(6rem, 1fr))`, pensata per stare **senza scroll orizzontale su un laptop anche con 12 colonne**
+  (sul telefono scorre la griglia): righe di una sola riga (nome troncato con `title`, ruoli, crediti). In testa
+  residui, massimo per il prossimo acquisto e conteggi per ruolo, calcolati da `utils/rose.ts` (`statoRosa`), che
+  **ripete le regole di `acquistiService.verificaRosa`**: se cambiano nel server, va aggiornato. Popup:
+  `FormFantallenatore` (creazione, con i valori dell'ultimo fantallenatore, e modifica, con Elimina solo senza
+  acquisti; dal nome in testa alla colonna) e `FormAcquisto` (dal clic su una riga: riassegna fantallenatore e/o
+  crediti, annulla l'acquisto).
+- Scheda Giocatori (`components/ElencoGiocatori.tsx`): un ruolo alla volta, scelto dal menu e salvato nell'URL
   (`?ruolo=D`, con `replace`); prima i classificati per `indexRuolo`, poi i non classificati per squadra e nome
   (`utils/giocatori.ts`). I classificati si riordinano con **dnd-kit** (`@dnd-kit/core` + `sortable`): solo dalla
   maniglia, con mouse, touch e tastiera; l'ordine si aggiorna subito e si ripristina se il server risponde con un
@@ -182,7 +195,8 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati restano
   sbiaditi con il fantallenatore e i crediti. Creazione nel popup `FormNuovoGiocatore`. Loghi delle squadre in
   `public/teams/<Squadra>.png` (`utils/squadre.ts`, con `default.png` se manca): la squadra è testo libero, i loghi
-  sono suggerimenti nel `<datalist>`.
+  sono suggerimenti nel `<datalist>`. Chi aggiunge un logo deve aggiungere la squadra anche a `SQUADRE`; il confronto
+  con la squadra scritta ignora maiuscole e minuscole.
 - Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (form, righe, `Modale`, `BadgeTipo`,
   `SelettoreTema`...), `utils/` le funzioni e costanti non-componente (la regola oxlint
   `react/only-export-components` vuole che un `.tsx` esporti solo componenti).
@@ -247,3 +261,6 @@ aperto.
 
 Indentazione a 2 spazi e fine riga LF (`.editorconfig`, `.gitattributes`). Apici singoli ovunque; il server usa il
 punto e virgola, il client no (stile del template Vite).
+
+Niente commenti nel codice: se ne scrive uno solo quando un passaggio sarebbe davvero incomprensibile senza. Le
+spiegazioni utili (regole da tenere allineate, scelte non ovvie) vanno in questo file.

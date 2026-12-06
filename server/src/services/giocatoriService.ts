@@ -6,7 +6,6 @@ import { getAstaById } from '../dao/asteDao.js';
 import { HttpError } from '../utils/HttpError.js';
 import { isRuoloClassic, normalizzaRuoliMantra, RUOLI_CLASSIC } from '../utils/ruoli.js';
 
-// Dati della richiesta di creazione: nel classic c'è `ruolo`, nel mantra `ruoloMantra` (una riga per ruolo).
 export interface DatiNuovoGiocatore {
   astaId: number;
   nome: string;
@@ -107,7 +106,6 @@ export function setClassificato(id: number, classificato: boolean): Giocatore[] 
   })();
 }
 
-// Cancella il giocatore intero: tutte le righe con il suo nome (nel mantra una per ruolo).
 export function deleteGiocatore(id: number): void {
   db.transaction(() => {
     const { astaId, nome } = leggiGiocatore(id);
@@ -116,7 +114,6 @@ export function deleteGiocatore(id: number): void {
     }
 
     for (const { id: idRiga } of giocatoriDao.getGiocatoriByNome(astaId, nome)) {
-      // Riletta a ogni giro: lo scalamento di una riga precedente può averne cambiato index_ruolo.
       const { ruolo, indexRuolo } = leggiGiocatore(idRiga);
       if (indexRuolo !== null) {
         const n = giocatoriDao.countClassificatiByAstaERuolo(astaId, ruolo);

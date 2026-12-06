@@ -20,7 +20,6 @@ const regolaIdGiocatore = () =>
 const regolaSquadra = () => regolaTestoObbligatorio(body('squadra'), 'La squadra', 100, true);
 const regolaRuolo = () => regolaTestoObbligatorio(body('ruolo'), 'Il ruolo', 20);
 
-// Il contenuto (ruoli validi per il tipo dell'asta) lo controlla giocatoriService.createGiocatore.
 const regolaRuoloMantra = () => regolaTestoObbligatorio(body('ruoloMantra'), 'Il ruolo mantra', 50);
 
 const regolaNote = () =>
@@ -50,7 +49,6 @@ giocatoriAstaRouter.post(
   regolaIdAsta(),
   regolaNome(),
   regolaSquadra(),
-  // Classic: solo `ruolo`; mantra: solo `ruoloMantra`. Quale serve lo sa il service, che conosce il tipo dell'asta.
   regolaRuolo().optional(),
   regolaRuoloMantra().optional(),
   body('note').default(''),
@@ -71,7 +69,6 @@ router.put(
   updateClassificato,
 );
 
-// Vale per tutte le righe del giocatore (nel mantra una per ruolo).
 router.patch(
   '/:id',
   regolaIdGiocatore(),

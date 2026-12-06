@@ -6,8 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Asta Fanta Manager</title>
     <script>
-      // Applica il tema prima del primo disegno, per evitare il lampo bianco.
-      // Stessa chiave e stesse regole di src/utils/tema.ts: vanno tenuti allineati.
       ;(function () {
         var tema = localStorage.getItem('tema')
         var scuro = tema === 'scuro' || (tema !== 'chiaro' && matchMedia('(prefers-color-scheme: dark)').matches)

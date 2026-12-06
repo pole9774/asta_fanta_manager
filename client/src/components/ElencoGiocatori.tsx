@@ -21,17 +21,16 @@ interface Props {
   fantallenatori: Fantallenatore[]
   acquisti: Acquisto[]
   onAcquistato: (acquisto: Acquisto) => void
+  onRuoloScelto: (ruolo: string) => void
 }
 
-function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props) {
+function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato, onRuoloScelto }: Props) {
   const ruoli = ruoliAsta(asta.tipo)
-  // Il ruolo sta nell'URL (?ruolo=D), così un ricaricamento della pagina non lo perde.
   const [parametri, setParametri] = useSearchParams()
   const ruoloUrl = parametri.get('ruolo')
   const ruolo = ruoloUrl !== null && ruoli.includes(ruoloUrl) ? ruoloUrl : ruoli[0]
 
   const [giocatori, setGiocatori] = useState<Giocatore[]>([])
-  // Il ruolo a cui si riferiscono `giocatori` (o l'errore): se è diverso da quello scelto, si sta caricando.
   const [ruoloCaricato, setRuoloCaricato] = useState<string | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
   const [erroreOrdine, setErroreOrdine] = useState<string | null>(null)
@@ -39,13 +38,11 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props
   const [daAssegnare, setDaAssegnare] = useState<Giocatore | null>(null)
 
   const sensori = useSensors(
-    // La distanza minima evita che un clic sulla maniglia diventi un trascinamento.
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
   useEffect(() => {
-    // Con cambi di ruolo rapidi una risposta vecchia può arrivare dopo quella nuova: la si ignora.
     let attuale = true
     getGiocatori(asta.id, ruolo)
       .then((lista) => {
@@ -71,9 +68,9 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props
   function scegliRuolo(r: string) {
     setErroreOrdine(null)
     setParametri({ ruolo: r }, { replace: true })
+    onRuoloScelto(r)
   }
 
-  // Chi ha comprato ogni giocatore: l'acquisto riguarda una riga, ma vale per il nome.
   const nomiFantallenatori = new Map(fantallenatori.map((f) => [f.id, f.nome]))
   const acquirenti = new Map<string, Acquirente>(
     acquisti.map((a) => [a.nome, { fantallenatore: nomiFantallenatori.get(a.fantallenatoreId) ?? '?', crediti: a.crediti }]),
@@ -85,7 +82,6 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props
   const chiudiAssegna = () => setDaAssegnare(null)
 
   function creati(righe: Giocatore[]) {
-    // Nel mantra le righe degli altri ruoli si vedranno cambiando ruolo (con un nuovo GET).
     setGiocatori((prec) => [...prec, ...righe.filter((r) => r.ruolo === ruolo)])
     chiudiCreazione()
   }
@@ -96,7 +92,6 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props
     chiudiAssegna()
   }
 
-  // Annunci per gli screen reader (dnd-kit li ha in inglese).
   const nomeDi = (id: UniqueIdentifier) => classificati.find((g) => g.id === id)?.nome ?? ''
   const posizioneDi = (id: UniqueIdentifier) => classificati.findIndex((g) => g.id === id) + 1
   const annunci: Announcements = {
@@ -120,7 +115,6 @@ function ElencoGiocatori({ asta, fantallenatori, acquisti, onAcquistato }: Props
     const a = classificati.findIndex((g) => g.id === over.id)
     if (da < 0 || a < 0) return
 
-    // Ordine aggiornato subito; la risposta del server lo conferma, un errore lo annulla.
     const precedenti = giocatori
     setGiocatori([...rinumera(arrayMove(classificati, da, a)), ...nonClassificati])
     setErroreOrdine(null)

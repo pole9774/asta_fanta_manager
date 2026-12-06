@@ -24,7 +24,6 @@ const COLONNE = `id, asta_id AS astaId, nome, max_crediti AS maxCrediti,
        mantra_p_min AS mantraPMin, mantra_p_max AS mantraPMax,
        mantra_mov_min AS mantraMovMin, mantra_mov_max AS mantraMovMax`;
 
-// Solo i campi usati nelle query con parametri con nome: better-sqlite3 non accetta chiavi in più.
 function parametriDati(d: DatiFantallenatore): DatiFantallenatore {
   return {
     nome: d.nome,

@@ -1,6 +1,5 @@
 const base = 'rounded-md font-medium disabled:cursor-not-allowed disabled:opacity-50'
 const pulsante = `${base} px-3 py-1.5 text-sm`
-// Per le righe degli elenchi fitti (giocatori).
 const piccolo = `${base} px-2 py-1 text-xs`
 
 const colori = {
@@ -15,7 +14,6 @@ const riquadro = 'rounded-lg border border-slate-200 bg-white shadow-sm dark:bor
 
 export const classi = {
   card: `${riquadro} p-4`,
-  // Card senza padding, per gli elenchi con righe separate da divisori.
   riquadro,
   input:
     'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-900',
@@ -31,7 +29,6 @@ export const classi = {
   badge: 'rounded px-1 py-0.5 text-[10px] leading-3 font-semibold',
 }
 
-// Pulsanti a segmenti (tema): attivo / non attivo. I ruoli usano i loro colori (utils/ruoli.ts).
 export const classiSegmento = (attivo: boolean) =>
   `rounded px-2.5 py-1 ${
     attivo

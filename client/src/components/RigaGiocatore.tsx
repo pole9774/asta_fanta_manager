@@ -4,7 +4,7 @@ import { deleteGiocatore, setClassificato, updateGiocatore } from '../api'
 import type { Giocatore, ModificaGiocatore, TipoAsta } from '../api'
 import { classi } from '../utils/classi'
 import { testoErrore } from '../utils/errori'
-import { stileRuolo } from '../utils/ruoli'
+import { ruoliGiocatore, stileRuolo } from '../utils/ruoli'
 import { logoSquadra, SQUADRE } from '../utils/squadre'
 
 export interface Acquirente {
@@ -40,7 +40,7 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
 
   const classificato = giocatore.indexRuolo !== null
   const sbiadito = acquirente ? 'opacity-50' : ''
-  const ruoli = tipo === 'classic' ? [giocatore.ruolo] : giocatore.ruoloMantra.split('/')
+  const ruoli = ruoliGiocatore(tipo, giocatore)
 
   async function esegui(azione: () => Promise<void>): Promise<boolean> {
     setInCorso(true)
@@ -109,7 +109,6 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {/* Larghezza fissa (maniglia compresa): così le note partono allo stesso punto in tutte le righe */}
         <div className="flex w-56 min-w-0 shrink-0 items-center gap-x-3">
           {ordinamento && (
             <div className="flex items-center gap-1">
@@ -120,7 +119,6 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
             </div>
           )}
 
-          {/* Nome, e sotto in piccolo ruoli e squadra */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className={`font-medium ${sbiadito}`}>{giocatore.nome}</span>
@@ -152,17 +150,14 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
           </div>
         </div>
 
-        {/* Note al centro: vuota se non ce ne sono, così le azioni restano allineate */}
         <div className="min-w-40 flex-1">
           {!inModifica && giocatore.note && (
-            // pre-line: gli "a capo" scritti dall'utente restano a capo
             <p className={`whitespace-pre-line break-words text-sm ${classi.testoSecondario} ${sbiadito}`}>
               {giocatore.note}
             </p>
           )}
         </div>
 
-        {/* Declassifica ed Elimina stanno nel form di modifica, per non premerli per sbaglio */}
         {!inModifica && (
           <div className="flex flex-wrap gap-1.5 sm:w-56 sm:justify-end">
             {!classificato && (
@@ -208,7 +203,6 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
           </label>
           <label className={`min-w-48 flex-1 ${classi.etichetta}`}>
             Note
-            {/* Invio va a capo; si salva con Salva o con Ctrl+Invio (Cmd+Invio su Mac) */}
             <textarea
               className={`resize-y ${classi.input}`}
               rows={3}
