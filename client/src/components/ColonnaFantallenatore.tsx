@@ -4,6 +4,7 @@ import CreditiRosa from './CreditiRosa'
 import { classi } from '../utils/classi'
 import { ordinaRosa, statoRosa } from '../utils/rose'
 import { ruoliGiocatore, stileRuolo } from '../utils/ruoli'
+import { logoSquadra } from '../utils/squadre'
 
 interface Props {
   tipo: TipoAsta
@@ -44,6 +45,7 @@ function ColonnaFantallenatore({ tipo, fantallenatore, acquisti, onModifica, onA
                 className="flex w-full items-center gap-1 px-1.5 py-1 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-700/50"
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{a.nome}</span>
+                <img src={logoSquadra(a.squadra)} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
                 <span className="flex shrink-0 gap-px">
                   {ruoliGiocatore(tipo, a).map((r) => (
                     <span key={r} className={`${classi.badge} ${stileRuolo(tipo, r).pieno}`}>

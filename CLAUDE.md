@@ -187,7 +187,7 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   sulla scheda Giocatori (per far posto al riepilogo), `max-w-6xl` altrove.
 - Scheda Fantallenatori: una colonna per fantallenatore (`components/ColonnaFantallenatore.tsx`) in una griglia
   `repeat(N, minmax(6rem, 1fr))`, pensata per stare **senza scroll orizzontale su un laptop anche con 12 colonne**
-  (sul telefono scorre la griglia): righe di una sola riga (nome troncato con `title`, ruoli, crediti). In testa
+  (sul telefono scorre la griglia): righe di una sola riga (nome troncato con `title`, logo della squadra, ruoli, crediti). In testa
   residui, massimo per il prossimo acquisto e conteggi per ruolo, calcolati da `utils/rose.ts` (`statoRosa`), che
   **ripete le regole di `acquistiService.verificaRosa`**: se cambiano nel server, va aggiornato. Popup:
   `FormFantallenatore` (creazione, con i valori dell'ultimo fantallenatore, e modifica, con Elimina solo senza
