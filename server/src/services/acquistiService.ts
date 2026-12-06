@@ -7,17 +7,13 @@ import { getFantallenatoreById } from '../dao/fantallenatoriDao.js';
 import type { DatiFantallenatore, Fantallenatore } from '../dao/fantallenatoriDao.js';
 import { getGiocatoreById, setAcquistatoByNome } from '../dao/giocatoriDao.js';
 import { HttpError } from '../utils/HttpError.js';
+import { isRuoloClassic, RUOLI_CLASSIC } from '../utils/ruoli.js';
+import type { RuoloClassic } from '../utils/ruoli.js';
 
 interface GiocatoreRosa {
   ruolo: string;
   crediti: number;
 }
-
-const RUOLI_CLASSIC = ['P', 'D', 'C', 'A'] as const;
-type RuoloClassic = (typeof RUOLI_CLASSIC)[number];
-
-const isRuoloClassic = (ruolo: string): ruolo is RuoloClassic =>
-  (RUOLI_CLASSIC as readonly string[]).includes(ruolo);
 
 function postiDaRiempire(tipo: TipoAsta, limiti: DatiFantallenatore, rosa: GiocatoreRosa[]): number {
   if (tipo === 'classic') {

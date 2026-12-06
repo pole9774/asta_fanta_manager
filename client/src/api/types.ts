@@ -22,13 +22,17 @@ export interface Giocatore {
   acquistato: 0 | 1
 }
 
+// Classic: solo `ruolo` (P/D/C/A). Mantra: solo `ruoloMantra` (es. "Dc/Dd"), il server crea una riga per ruolo.
 export interface NuovoGiocatore {
   nome: string
   squadra: string
-  ruolo: string
-  ruoloMantra: string
+  ruolo?: string
+  ruoloMantra?: string
   note?: string
 }
+
+// Vale per tutte le righe del giocatore (nel mantra una per ruolo).
+export type ModificaGiocatore = Partial<Pick<Giocatore, 'squadra' | 'note'>>
 
 export interface Fantallenatore {
   id: number

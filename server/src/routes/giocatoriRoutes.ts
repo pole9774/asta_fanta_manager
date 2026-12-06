@@ -1,13 +1,12 @@
 import { Router } from 'express';
-import { body, param, query } from 'express-validator';
+import { body, oneOf, param, query } from 'express-validator';
 import {
   createGiocatore,
   deleteGiocatore,
   getGiocatoriAsta,
   updateClassificato,
+  updateGiocatore,
   updateIndexRuolo,
-  updateNote,
-  updateSquadra,
 } from '../controllers/giocatoriController.js';
 import { validate } from '../middlewares/validate.js';
 import { regolaNome, regolaTestoObbligatorio } from './regole.js';
@@ -21,14 +20,8 @@ const regolaIdGiocatore = () =>
 const regolaSquadra = () => regolaTestoObbligatorio(body('squadra'), 'La squadra', 100, true);
 const regolaRuolo = () => regolaTestoObbligatorio(body('ruolo'), 'Il ruolo', 20);
 
-const regolaRuoloMantra = () =>
-  body('ruoloMantra')
-    .isString()
-    .withMessage('Il ruolo mantra deve essere un testo')
-    .bail()
-    .trim()
-    .isLength({ max: 50 })
-    .withMessage('Il ruolo mantra può avere al massimo 50 caratteri');
+// Il contenuto (ruoli validi per il tipo dell'asta) lo controlla giocatoriService.createGiocatore.
+const regolaRuoloMantra = () => regolaTestoObbligatorio(body('ruoloMantra'), 'Il ruolo mantra', 50);
 
 const regolaNote = () =>
   body('note')
@@ -57,8 +50,9 @@ giocatoriAstaRouter.post(
   regolaIdAsta(),
   regolaNome(),
   regolaSquadra(),
-  regolaRuolo(),
-  regolaRuoloMantra(),
+  // Classic: solo `ruolo`; mantra: solo `ruoloMantra`. Quale serve lo sa il service, che conosce il tipo dell'asta.
+  regolaRuolo().optional(),
+  regolaRuoloMantra().optional(),
   body('note').default(''),
   regolaNote(),
   validate,
@@ -77,9 +71,22 @@ router.put(
   updateClassificato,
 );
 
-router.put('/:id/note', regolaIdGiocatore(), regolaNote(), validate, updateNote);
-
-router.put('/:id/squadra', regolaIdGiocatore(), regolaSquadra(), validate, updateSquadra);
+// Vale per tutte le righe del giocatore (nel mantra una per ruolo).
+router.patch(
+  '/:id',
+  regolaIdGiocatore(),
+  regolaSquadra().optional(),
+  regolaNote().optional(),
+  body('nome').not().exists().withMessage('Il nome non è modificabile'),
+  body('ruolo').not().exists().withMessage('Il ruolo non è modificabile'),
+  body('ruoloMantra').not().exists().withMessage('Il ruolo mantra non è modificabile'),
+  body('indexRuolo').not().exists().withMessage('La posizione si cambia con PUT /api/giocatori/:id/index-ruolo'),
+  oneOf([body('squadra').exists(), body('note').exists()], {
+    message: 'Indicare almeno un campo da modificare: squadra o note',
+  }),
+  validate,
+  updateGiocatore,
+);
 
 router.delete('/:id', regolaIdGiocatore(), validate, deleteGiocatore);
 

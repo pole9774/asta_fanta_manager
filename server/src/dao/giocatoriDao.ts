@@ -12,7 +12,10 @@ export interface Giocatore {
   acquistato: 0 | 1;
 }
 
+// Una riga da inserire (nel mantra un giocatore ne ha una per ruolo).
 export type NuovoGiocatore = Pick<Giocatore, 'astaId' | 'nome' | 'squadra' | 'ruolo' | 'ruoloMantra' | 'note'>;
+
+export type ModificaGiocatore = Partial<Pick<Giocatore, 'squadra' | 'note'>>;
 
 const COLONNE = `id, asta_id AS astaId, nome, squadra, ruolo, index_ruolo AS indexRuolo,
        ruolo_mantra AS ruoloMantra, note, acquistato`;
@@ -35,6 +38,28 @@ export function getGiocatoreById(id: number): Giocatore | undefined {
        WHERE id = ?`,
     )
     .get(id);
+}
+
+export function getGiocatoriByNome(astaId: number, nome: string): Giocatore[] {
+  return db
+    .prepare<[number, string], Giocatore>(
+      `SELECT ${COLONNE}
+       FROM Giocatori
+       WHERE asta_id = ? AND nome = ?`,
+    )
+    .all(astaId, nome);
+}
+
+export function existsGiocatoreByNome(astaId: number, nome: string): boolean {
+  const riga = db
+    .prepare<[number, string], { trovato: number }>(
+      `SELECT 1 AS trovato
+       FROM Giocatori
+       WHERE asta_id = ? AND nome = ?`,
+    )
+    .get(astaId, nome);
+
+  return riga !== undefined;
 }
 
 export function countClassificatiByAstaERuolo(astaId: number, ruolo: string): number {
@@ -83,26 +108,13 @@ export function updateIndexRuolo(id: number, indexRuolo: number | null): Giocato
     .get(indexRuolo, id);
 }
 
-export function updateNote(id: number, note: string): Giocatore | undefined {
-  return db
-    .prepare<[string, number], Giocatore>(
-      `UPDATE Giocatori
-       SET note = ?
-       WHERE id = ?
-       RETURNING ${COLONNE}`,
-    )
-    .get(note, id);
-}
-
-export function updateSquadra(id: number, squadra: string): Giocatore | undefined {
-  return db
-    .prepare<[string, number], Giocatore>(
-      `UPDATE Giocatori
-       SET squadra = ?
-       WHERE id = ?
-       RETURNING ${COLONNE}`,
-    )
-    .get(squadra, id);
+// Aggiorna tutte le righe del giocatore (nel mantra una per ruolo); i campi assenti restano invariati.
+export function updateGiocatoriByNome(astaId: number, nome: string, modifiche: ModificaGiocatore): void {
+  db.prepare<[{ astaId: number; nome: string; squadra: string | null; note: string | null }]>(
+    `UPDATE Giocatori
+     SET squadra = COALESCE(@squadra, squadra), note = COALESCE(@note, note)
+     WHERE asta_id = @astaId AND nome = @nome`,
+  ).run({ astaId, nome, squadra: modifiche.squadra ?? null, note: modifiche.note ?? null });
 }
 
 export function setAcquistatoByNome(astaId: number, nome: string, valore: 0 | 1): void {

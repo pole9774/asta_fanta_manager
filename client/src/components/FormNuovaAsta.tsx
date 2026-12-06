@@ -10,8 +10,6 @@ interface Props {
   onAnnulla: () => void
 }
 
-const etichetta = 'flex flex-col gap-1 text-sm text-slate-600 dark:text-slate-400'
-
 function FormNuovaAsta({ onCreata, onAnnulla }: Props) {
   const [nome, setNome] = useState('')
   const [tipo, setTipo] = useState<TipoAsta>('classic')
@@ -33,7 +31,7 @@ function FormNuovaAsta({ onCreata, onAnnulla }: Props) {
 
   return (
     <form onSubmit={invia} className="flex flex-col gap-4">
-      <label className={etichetta}>
+      <label className={classi.etichetta}>
         Nome
         <input
           className={classi.input}
@@ -43,14 +41,14 @@ function FormNuovaAsta({ onCreata, onAnnulla }: Props) {
           maxLength={100}
         />
       </label>
-      <label className={etichetta}>
+      <label className={classi.etichetta}>
         Tipo
         <select className={classi.input} value={tipo} onChange={(e) => setTipo(e.target.value as TipoAsta)}>
           <option value="classic">Classic</option>
           <option value="mantra">Mantra</option>
         </select>
       </label>
-      <label className={etichetta}>
+      <label className={classi.etichetta}>
         Fantallenatori
         <input
           className={classi.input}

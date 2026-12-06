@@ -5,16 +5,12 @@ import { deleteAsta, updateAsta } from '../api'
 import type { Asta, ModificaAsta } from '../api'
 import { classi } from '../utils/classi'
 import { testoErrore } from '../utils/errori'
+import BadgeTipo from './BadgeTipo'
 
 interface Props {
   asta: Asta
   onModificata: (asta: Asta) => void
   onEliminata: (id: number) => void
-}
-
-const coloriTipo = {
-  classic: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-  mantra: 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300',
 }
 
 function RigaAsta({ asta, onModificata, onEliminata }: Props) {
@@ -71,9 +67,7 @@ function RigaAsta({ asta, onModificata, onEliminata }: Props) {
     }
   }
 
-  const badgeTipo = (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${coloriTipo[asta.tipo]}`}>{asta.tipo}</span>
-  )
+  const badgeTipo = <BadgeTipo tipo={asta.tipo} />
 
   return (
     <li className={classi.card}>

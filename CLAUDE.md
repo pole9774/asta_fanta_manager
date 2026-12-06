@@ -12,15 +12,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Web app per gestire aste del fantacalcio: l'utente crea più aste e per ciascuna ha l'elenco dei giocatori
 acquistabili e traccia gli acquisti dei fantallenatori partecipanti. Al momento esistono lo scheletro
-(endpoint `GET /api/health`), il database, la pagina iniziale del client con l'elenco delle aste e gli endpoint
-delle aste:
+(endpoint `GET /api/health`), il database, nel client l'elenco delle aste e la pagina dell'asta con l'elenco dei
+giocatori, e gli endpoint delle aste:
 `GET /api/aste`, `GET /api/aste/:id`, `POST /api/aste`, `PATCH /api/aste/:id` (nome e/o `nFantallenatori`; il tipo
 non è modificabile e `nFantallenatori` non può scendere sotto i fantallenatori già iscritti → 409).
 Giocatori: `GET /api/aste/:astaId/giocatori?ruolo=X` (classificati e non, **senza ordinamento**: lo fa il client),
-`POST /api/aste/:astaId/giocatori` (nasce non classificato), `PUT /api/giocatori/:id/classificato`
-(`{ classificato: boolean }`), `PUT /api/giocatori/:id/index-ruolo` (solo per i classificati, altrimenti 409),
-`PUT /api/giocatori/:id/note`, `PUT /api/giocatori/:id/squadra`. I due route che cambiano `index_ruolo` rispondono con
-tutti i giocatori di quel ruolo, perché cambiano anche gli altri.
+`POST /api/aste/:astaId/giocatori` (`nome`, `squadra`, `note` facoltative; nel classic `ruolo` P/D/C/A, nel mantra
+`ruoloMantra` con 1–3 ruoli separati da "/", e l'altro campo non va mandato → 400; risponde `201` con **un array**: una
+riga nel classic, una per ruolo nel mantra; nasce non classificato; 409 se il nome è già usato nell'asta),
+`PUT /api/giocatori/:id/classificato` (`{ classificato: boolean }`), `PUT /api/giocatori/:id/index-ruolo` (solo per
+i classificati, altrimenti 409), `PATCH /api/giocatori/:id` (`squadra` e/o `note`, su tutte le righe del nome;
+risponde con la riga `:id`). I due route che cambiano `index_ruolo` rispondono con tutti i giocatori di quel ruolo,
+perché cambiano anche gli altri.
 Fantallenatori: `GET /api/aste/:astaId/fantallenatori` (ordinati per `id`), `POST /api/aste/:astaId/fantallenatori`
 (409 se l'asta ha già `nFantallenatori` iscritti o il nome è già usato nell'asta), `PATCH /api/fantallenatori/:id`
 (nome, `maxCrediti` e posti per ruolo; 409 per nome duplicato). JSON piatto come le colonne: `maxCrediti`,
@@ -31,7 +34,7 @@ fantallenatoreId, crediti, nome, squadra, ruolo, ruoloMantra`), `POST /api/aste/
 (riassegna: `fantallenatoreId` e/o `crediti`), `DELETE /api/acquisti/:id` (204). Le regole della rosa → 409.
 Cancellazioni (204, oppure 409 se bloccate): `DELETE /api/aste/:id` solo se l'asta non ha giocatori né fantallenatori,
 `DELETE /api/fantallenatori/:id` solo se non ha acquisti, `DELETE /api/giocatori/:id` solo se il giocatore (cioè il
-suo nome) non è acquistato.
+suo nome) non è acquistato, e cancella tutte le righe con quel nome.
 
 ## Struttura
 
@@ -72,6 +75,9 @@ Vincoli da rispettare nel codice:
 - Un giocatore è identificato dal **nome** dentro l'asta: nel mantra può avere più righe in `Giocatori` (una per
   ruolo). L'acquisto riguarda una riga, ma `acquistato` si aggiorna su **tutte le righe con quel nome**
   (`setAcquistatoByNome`), e un nome già presente in `Acquistati` (la fonte di verità, non il flag) non si ricompra.
+  Allo stesso modo creazione (una riga per ruolo, `ruolo` = il singolo ruolo e `ruolo_mantra` = tutti, es. "Dc/Dd"),
+  modifica di squadra e note, e cancellazione valgono per **tutte le righe con quel nome**; posizione e classificato
+  restano per riga, cioè per ruolo.
 - Regole della rosa (`acquistiService.verificaRosa`, usata da acquisto, riassegnazione e PATCH del fantallenatore):
   - classic: posti per `ruolo` P/D/C/A (maiuscole/minuscole indifferenti), un altro ruolo → 409;
   - mantra: portiere se `ruolo` è P, altrimenti movimento; si controllano solo i massimi;
@@ -81,7 +87,9 @@ Vincoli da rispettare nel codice:
   mantra). `NULL` = giocatore **non classificato** (stato iniziale alla creazione); i classificati hanno valori 1..n
   senza buchi. Classificare mette in fondo (n + 1), declassificare rimette a `NULL` e fa scalare quelli dopo, uno
   spostamento fa scalare quelli in mezzo, cancellare un classificato fa scalare quelli dopo (`giocatoriService`).
-  `ruolo` e `ruolo_mantra` sono testo libero, senza `CHECK`.
+  `ruolo` e `ruolo_mantra` sono testo senza `CHECK` nel DB, ma la creazione accetta solo i ruoli di
+  `server/src/utils/ruoli.ts` (classic P/D/C/A; mantra P, Dc, Dd, Ds, B, M, E, C, T, W, A, Pc), normalizzati
+  (maiuscole/minuscole, ruoli mantra nell'ordine della lista). Il client ne ha una copia in `client/src/utils/ruoli.ts`.
 - `Acquistati.giocatore_id` è `UNIQUE` (un giocatore si compra una volta), `Fantallenatori` è `UNIQUE (asta_id, nome)`,
   `Aste.tipo` è `'classic'` o `'mantra'`. Gli altri `CHECK` sono in `createDB.sql`.
 
@@ -97,7 +105,8 @@ Ogni risorsa (es. le aste) è divisa in livelli dentro `server/src/`, uno per ca
   senza SQL: chiamano uno o più DAO e aprono qui le transazioni (`db.transaction`). Si crea solo la funzione che
   ha logica: per le operazioni semplici il controller chiama direttamente il DAO, senza funzioni passacarte
   (es. `asteService.ts` contiene solo `updateAsta`, con il controllo sui fantallenatori iscritti, e `deleteAsta`;
-  `giocatoriService.ts` `spostaGiocatore`, `setClassificato` e `deleteGiocatore`; `fantallenatoriService.ts` ha
+  `giocatoriService.ts` `createGiocatore`, `updateGiocatore`, `spostaGiocatore`, `setClassificato` e
+  `deleteGiocatore`; `fantallenatoriService.ts` ha
   create, update e delete, con limite di iscritti, nome unico nell'asta e minimi ≤ massimi mantra, controllati sui
   valori uniti a quelli salvati, più `verificaRosa` sugli acquisti già fatti; `acquistiService.ts` ha create, update,
   delete e `verificaRosa`). Le cancellazioni vanno sempre nel service: leggono (404), controllano (409), cancellano,
@@ -162,19 +171,36 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
 
 - Routing: `<BrowserRouter>` in `main.tsx`; le `<Routes>` e il layout comune (intestazione + contenitore) stanno in
   `App.tsx`. Route attuali: `/` → `pages/ListaAste.tsx` (elenco, creazione nel popup "Nuova asta", modifica in riga
-  ed eliminazione delle aste), `/aste/:id` → `pages/PaginaAsta.tsx` (per ora solo il pulsante per tornare alla lista), il resto → `/`.
-  Gli import vengono da `'react-router'` (non esiste più `react-router-dom`).
-- Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (`FormNuovaAsta`, `RigaAsta`, `Modale`,
-  `SelettoreTema`), `utils/` le funzioni e costanti non-componente (la regola oxlint
+  ed eliminazione delle aste), `/aste/:id` → `pages/PaginaAsta.tsx` (carica asta, fantallenatori e acquisti e mostra
+  `ElencoGiocatori`), il resto → `/`. Gli import vengono da `'react-router'` (non esiste più `react-router-dom`).
+- Pagina dell'asta (`components/ElencoGiocatori.tsx`): un ruolo alla volta, scelto dal menu e salvato nell'URL
+  (`?ruolo=D`, con `replace`); prima i classificati per `indexRuolo`, poi i non classificati per squadra e nome
+  (`utils/giocatori.ts`). I classificati si riordinano con **dnd-kit** (`@dnd-kit/core` + `sortable`): solo dalla
+  maniglia, con mouse, touch e tastiera; l'ordine si aggiorna subito e si ripristina se il server risponde con un
+  errore. Le righe (`RigaGiocatore`, e `RigaGiocatoreOrdinabile` per i classificati) mostrano nome, sotto in piccolo
+  ruoli e squadra, e al centro le note; hanno Classifica, Modifica (in riga: squadra e note) e Assegna (popup
+  `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati restano
+  sbiaditi con il fantallenatore e i crediti. Creazione nel popup `FormNuovoGiocatore`. Loghi delle squadre in
+  `public/teams/<Squadra>.png` (`utils/squadre.ts`, con `default.png` se manca): la squadra è testo libero, i loghi
+  sono suggerimenti nel `<datalist>`.
+- Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (form, righe, `Modale`, `BadgeTipo`,
+  `SelettoreTema`...), `utils/` le funzioni e costanti non-componente (la regola oxlint
   `react/only-export-components` vuole che un `.tsx` esporti solo componenti).
 - Popup: i form di creazione si aprono in `components/Modale.tsx` (`aperta`, `titolo`, `onChiudi`), basato sul
   `<dialog>` nativo con `showModal()`: sfondo, focus intrappolato ed Esc li gestisce il browser; si chiude anche con
   "×" e con un clic sullo sfondo. Il contenuto viene **smontato alla chiusura**, quindi il form non ha logica di reset;
   all'apertura `Modale` dà il focus al primo campo (l'`autoFocus` di React non funziona: scatta a dialog chiuso).
-  Il form riceve `onCreata` e `onAnnulla`, e chi lo apre chiude il popup in entrambi i casi.
+  Il form riceve `onCreata` (o simile) e `onAnnulla`, e chi lo apre chiude il popup in entrambi i casi.
 - Tailwind v4 con il plugin `@tailwindcss/vite` in `vite.config.ts` e `@import 'tailwindcss';` in `index.css`:
-  niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`. Le classi ripetute (card,
-  input, pulsanti primario/secondario/pericolo, errore) sono in `utils/classi.ts`.
+  niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`. Le classi ripetute (card e
+  riquadro senza padding, input, etichetta, pulsanti primario/secondario/pericolo anche in versione `Piccolo`, errore,
+  segmenti del tema, colori dei tipi d'asta) sono in `utils/classi.ts`. Due utility in conflitto sulla stessa proprietà
+  (es. `p-4` e `p-0`) non si sovrascrivono in modo affidabile: serve una variante senza la classe da cambiare.
+- Colori dei ruoli: in `utils/ruoli.ts` (`stileRuolo(tipo, ruolo)` → `pieno` per badge e ruolo selezionato, `leggero`
+  per i non selezionati), RGB scelti dall'utente e diversi tra classic e mantra (es. la C), testo bianco. Sono
+  **uguali nei due temi**, quindi senza `dark:`. Usati nei badge delle righe, nel menu dei ruoli e nelle scelte di
+  ruolo del popup "Nuovo giocatore". Le classi con valori arbitrari (`bg-[rgb(255,214,0)]`) vanno scritte per intero
+  nel sorgente: Tailwind non vede quelle composte a runtime.
 - Temi chiaro e scuro: `dark:` dipende dalla classe `dark` su `<html>` (`@custom-variant dark` in `index.css`), non
   direttamente da `prefers-color-scheme`. **Ogni nuova classe di colore va scritta con la sua variante `dark:`**
   (sfondo pagina `slate-900`, card `slate-800`, bordi `slate-700`, testo secondario `slate-400`). Il selettore

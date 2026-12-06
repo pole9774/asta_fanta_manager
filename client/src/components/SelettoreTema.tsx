@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { classiSegmento } from '../utils/classi'
 import { applicaTema, leggiTema, querySistemaScuro, salvaTema } from '../utils/tema'
 import type { Tema } from '../utils/tema'
 
@@ -34,11 +35,7 @@ function SelettoreTema() {
           type="button"
           aria-pressed={tema === o.tema}
           onClick={() => setTema(o.tema)}
-          className={`rounded px-2.5 py-1 ${
-            tema === o.tema
-              ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900'
-              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
-          }`}
+          className={classiSegmento(tema === o.tema)}
         >
           {o.etichetta}
         </button>
