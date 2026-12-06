@@ -48,6 +48,11 @@ L'indirizzo del server usato dal client è in `client/.env.development` (`VITE_A
 | `server/` | `npm run typecheck` | controlla i tipi senza compilare             |
 | `server/` | `npm run build`     | compila in `server/dist`                     |
 | `server/` | `npm start`         | avvia la versione compilata                  |
+| `server/` | `npm run db:reset`  | ricrea le tabelle da `src/db/createDB.sql`: **cancella tutti i dati** |
 | `client/` | `npm run dev`       | avvia il dev server di Vite                  |
 | `client/` | `npm run build`     | controlla i tipi e crea la build in `client/dist` |
 | `client/` | `npm run lint`      | lint con oxlint                              |
+
+Il database è `server/data/asta.db` ed è versionato su git: dopo un reset, il commit del file porta la cancellazione
+anche sugli altri PC. Il reset va lanciato a server fermo, perché su Windows il file resta bloccato finché il server è
+aperto.
