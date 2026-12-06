@@ -161,12 +161,17 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
 ## Client: pagine e stile
 
 - Routing: `<BrowserRouter>` in `main.tsx`; le `<Routes>` e il layout comune (intestazione + contenitore) stanno in
-  `App.tsx`. Route attuali: `/` → `pages/ListaAste.tsx` (elenco, creazione, modifica in riga ed eliminazione delle
-  aste), `/aste/:id` → `pages/PaginaAsta.tsx` (per ora solo il pulsante per tornare alla lista), il resto → `/`.
+  `App.tsx`. Route attuali: `/` → `pages/ListaAste.tsx` (elenco, creazione nel popup "Nuova asta", modifica in riga
+  ed eliminazione delle aste), `/aste/:id` → `pages/PaginaAsta.tsx` (per ora solo il pulsante per tornare alla lista), il resto → `/`.
   Gli import vengono da `'react-router'` (non esiste più `react-router-dom`).
-- Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (`FormNuovaAsta`, `RigaAsta`), `utils/`
-  le funzioni e costanti non-componente (la regola oxlint `react/only-export-components` vuole che un `.tsx`
-  esporti solo componenti).
+- Cartelle: `pages/` una pagina per route, `components/` i pezzi riusabili (`FormNuovaAsta`, `RigaAsta`, `Modale`,
+  `SelettoreTema`), `utils/` le funzioni e costanti non-componente (la regola oxlint
+  `react/only-export-components` vuole che un `.tsx` esporti solo componenti).
+- Popup: i form di creazione si aprono in `components/Modale.tsx` (`aperta`, `titolo`, `onChiudi`), basato sul
+  `<dialog>` nativo con `showModal()`: sfondo, focus intrappolato ed Esc li gestisce il browser; si chiude anche con
+  "×" e con un clic sullo sfondo. Il contenuto viene **smontato alla chiusura**, quindi il form non ha logica di reset;
+  all'apertura `Modale` dà il focus al primo campo (l'`autoFocus` di React non funziona: scatta a dialog chiuso).
+  Il form riceve `onCreata` e `onAnnulla`, e chi lo apre chiude il popup in entrambi i casi.
 - Tailwind v4 con il plugin `@tailwindcss/vite` in `vite.config.ts` e `@import 'tailwindcss';` in `index.css`:
   niente `tailwind.config.js` né PostCSS. Solo classi utility nel JSX, palette `slate`. Le classi ripetute (card,
   input, pulsanti primario/secondario/pericolo, errore) sono in `utils/classi.ts`.
