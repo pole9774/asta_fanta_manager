@@ -112,78 +112,78 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
             }`
       }`}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex w-64 min-w-0 shrink-0 items-center gap-x-3">
-          {ordinamento && (
-            <div className="flex items-center gap-1">
-              {ordinamento.maniglia}
-              <span className="w-6 text-right text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex w-64 min-w-0 shrink-0 items-center gap-x-3">
+            {ordinamento && (
+              <span className="w-6 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                 {giocatore.indexRuolo}
               </span>
-            </div>
-          )}
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className={`font-medium ${sbiadito}`}>{giocatore.nome}</span>
-              {acquirente && (
-                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white dark:bg-blue-500">
-                  {acquirente.fantallenatore} · {acquirente.crediti} cr
-                </span>
-              )}
-            </div>
-            <div className={`mt-0.5 flex min-w-0 items-center gap-1.5 text-xs ${classi.testoSecondario} ${sbiadito}`}>
-              <div className="flex shrink-0 gap-1">
-                {ruoli.map((r) => (
-                  <span
-                    key={r}
-                    className={`${classi.badge} ${stileRuolo(tipo, r).pieno}`}
-                  >
-                    {r}
+            )}
+  
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className={`font-medium ${sbiadito}`}>{giocatore.nome}</span>
+                {acquirente && (
+                  <span className="rounded-full bg-slate-300/70 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                    {acquirente.fantallenatore} · {acquirente.crediti} cr
                   </span>
-                ))}
+                )}
               </div>
-              {!inModifica && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <img src={logoSquadra(giocatore.squadra)} alt="" className="h-4 w-4 shrink-0 object-contain" />
-                  <span className="truncate">{giocatore.squadra}</span>
-                </>
-              )}
+              <div className={`mt-0.5 flex min-w-0 items-center gap-1.5 text-xs ${classi.testoSecondario} ${sbiadito}`}>
+                <div className="flex shrink-0 gap-1">
+                  {ruoli.map((r) => (
+                    <span
+                      key={r}
+                      className={`${classi.badge} ${stileRuolo(tipo, r).pieno}`}
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </div>
+                {!inModifica && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <img src={logoSquadra(giocatore.squadra)} alt="" className="h-4 w-4 shrink-0 object-contain" />
+                    <span className="truncate">{giocatore.squadra}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-
-        <div className="min-w-40 flex-1">
-          {!inModifica && giocatore.note && (
-            <p className={`whitespace-pre-line break-words text-sm ${classi.testoSecondario} ${sbiadito}`}>
-              {giocatore.note}
-            </p>
-          )}
-        </div>
-
-        {!inModifica && (
-          <div className="flex flex-wrap gap-1.5 sm:w-56 sm:justify-end">
-            {!classificato && (
-              <button type="button" className={classi.pulsanteSecondarioPiccolo} onClick={cambiaClassificato} disabled={inCorso}>
-                Classifica
-              </button>
-            )}
-            <button type="button" className={classi.pulsanteSecondarioPiccolo} onClick={apriModifica} disabled={inCorso}>
-              Modifica
-            </button>
-            {!acquirente && (
-              <button
-                type="button"
-                className={classi.pulsantePrimarioPiccolo}
-                onClick={() => onAssegna(giocatore)}
-                disabled={inCorso}
-              >
-                Assegna
-              </button>
+  
+          <div className="min-w-40 flex-1">
+            {!inModifica && giocatore.note && (
+              <p className={`whitespace-pre-line break-words text-sm ${classi.testoSecondario} ${sbiadito}`}>
+                {giocatore.note}
+              </p>
             )}
           </div>
-        )}
+  
+          {!inModifica && (
+            <div className="flex flex-wrap gap-1.5 sm:w-56 sm:justify-end">
+              {!classificato && (
+                <button type="button" className={classi.pulsanteSecondarioPiccolo} onClick={cambiaClassificato} disabled={inCorso}>
+                  Classifica
+                </button>
+              )}
+              <button type="button" className={classi.pulsanteSecondarioPiccolo} onClick={apriModifica} disabled={inCorso}>
+                Modifica
+              </button>
+              {!acquirente && (
+                <button
+                  type="button"
+                  className={classi.pulsantePrimarioPiccolo}
+                  onClick={() => onAssegna(giocatore)}
+                  disabled={inCorso}
+                >
+                  Assegna
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {ordinamento?.maniglia}
       </div>
 
       {inModifica && (
