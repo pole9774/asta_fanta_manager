@@ -182,8 +182,9 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
 - `PaginaAsta` è il layout dell'asta: carica una volta asta, fantallenatori e acquisti, mostra le schede (`NavLink`) e
   passa dati e callback alle route figlie con `<Outlet context>`; le schede li leggono con `useContestoAsta()`
   (`utils/contestoAsta.ts`). Figlie: index → `pages/SchedaGiocatori.tsx` (`ElencoGiocatori`), `fantallenatori` →
-  `pages/SchedaFantallenatori.tsx`. Il link Giocatori riporta all'ultimo ruolo scelto. Sulla scheda Fantallenatori
-  `App.tsx` (con `useMatch`) toglie il `max-w-6xl` a intestazione e contenuto.
+  `pages/SchedaFantallenatori.tsx`. Il link Giocatori riporta all'ultimo ruolo scelto. `App.tsx` (con `useMatch`)
+  regola la larghezza di intestazione e contenuto: nessun massimo sulla scheda Fantallenatori, `max-w-7xl` da `xl`
+  sulla scheda Giocatori (per far posto al riepilogo), `max-w-6xl` altrove.
 - Scheda Fantallenatori: una colonna per fantallenatore (`components/ColonnaFantallenatore.tsx`) in una griglia
   `repeat(N, minmax(6rem, 1fr))`, pensata per stare **senza scroll orizzontale su un laptop anche con 12 colonne**
   (sul telefono scorre la griglia): righe di una sola riga (nome troncato con `title`, ruoli, crediti). In testa
@@ -192,6 +193,12 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   `FormFantallenatore` (creazione, con i valori dell'ultimo fantallenatore, e modifica, con Elimina solo senza
   acquisti; dal nome in testa alla colonna) e `FormAcquisto` (dal clic su una riga: riassegna fantallenatore e/o
   crediti, annulla l'acquisto).
+- Intestazione della colonna e riepilogo usano gli stessi componenti: `CreditiRosa` ("312 cr · max 290" o "rosa
+  completa") e `ConteggiRosa` (badge per ruolo, pieni quando il ruolo è completo).
+- Riepilogo dei fantallenatori nella scheda Giocatori (`components/RiepilogoFantallenatori.tsx`, dati dal contesto,
+  quindi si aggiorna subito dopo un Assegna): una voce su due righe per fantallenatore (nome e crediti, poi i
+  conteggi) e il link "Rose →". Da `xl` sta a destra della lista, largo `w-72` e `sticky`; sotto `xl` va sopra la
+  lista (`order-first`), a griglia `auto-fill` con colonne strette (minimo 9.5rem) per occupare poche righe.
 - Scheda Giocatori (`components/ElencoGiocatori.tsx`): un ruolo alla volta, scelto dal menu e salvato nell'URL
   (`?ruolo=D`, con `replace`); prima i classificati per `indexRuolo`, poi i non classificati per squadra e nome
   (`utils/giocatori.ts`). I classificati si riordinano con **dnd-kit** (`@dnd-kit/core` + `sortable`): solo dalla

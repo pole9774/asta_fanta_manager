@@ -6,8 +6,9 @@ import SchedaFantallenatori from './pages/SchedaFantallenatori'
 import SchedaGiocatori from './pages/SchedaGiocatori'
 
 function App() {
-  const largo = useMatch('/aste/:id/fantallenatori') !== null
-  const larghezza = largo ? 'max-w-none' : 'max-w-6xl'
+  const schedaFantallenatori = useMatch('/aste/:id/fantallenatori') !== null
+  const schedaGiocatori = useMatch('/aste/:id') !== null
+  const larghezza = schedaFantallenatori ? 'max-w-none' : schedaGiocatori ? 'max-w-6xl xl:max-w-7xl' : 'max-w-6xl'
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">

@@ -1,4 +1,6 @@
 import type { Acquisto, Fantallenatore, TipoAsta } from '../api'
+import ConteggiRosa from './ConteggiRosa'
+import CreditiRosa from './CreditiRosa'
 import { classi } from '../utils/classi'
 import { ordinaRosa, statoRosa } from '../utils/rose'
 import { ruoliGiocatore, stileRuolo } from '../utils/ruoli'
@@ -13,7 +15,6 @@ interface Props {
 
 function ColonnaFantallenatore({ tipo, fantallenatore, acquisti, onModifica, onApriAcquisto }: Props) {
   const stato = statoRosa(tipo, fantallenatore, acquisti)
-  const numero = 'font-semibold tabular-nums text-slate-900 dark:text-slate-100'
 
   return (
     <div className={`min-w-0 ${classi.riquadro}`}>
@@ -26,32 +27,8 @@ function ColonnaFantallenatore({ tipo, fantallenatore, acquisti, onModifica, onA
         >
           {fantallenatore.nome}
         </button>
-        <p className={`text-xs ${classi.testoSecondario}`}>
-          <span className={numero}>{stato.residui}</span> cr ·{' '}
-          {stato.completa ? (
-            'rosa completa'
-          ) : (
-            <>
-              max <span className={numero}>{stato.maxProssimo}</span>
-            </>
-          )}
-        </p>
-        <div className="mt-1 flex flex-wrap gap-0.5">
-          {stato.conteggi.map((c) => {
-            const stile = stileRuolo(tipo, c.ruolo ?? '')
-            const completo = c.n >= c.max
-            return (
-              <span
-                key={c.etichetta}
-                className={`${classi.badge} tabular-nums ${
-                  completo ? stile.pieno : `${stile.leggero} text-slate-800 dark:text-slate-100`
-                }`}
-              >
-                {c.etichetta} {c.n}/{c.min === c.max ? c.max : `${c.min}–${c.max}`}
-              </span>
-            )
-          })}
-        </div>
+        <CreditiRosa stato={stato} />
+        <ConteggiRosa tipo={tipo} stato={stato} className="mt-1" />
       </div>
 
       {acquisti.length === 0 ? (
