@@ -192,8 +192,8 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   maniglia, con mouse, touch e tastiera; l'ordine si aggiorna subito e si ripristina se il server risponde con un
   errore. Le righe (`RigaGiocatore`, e `RigaGiocatoreOrdinabile` per i classificati) mostrano nome, sotto in piccolo
   ruoli e squadra, e al centro le note; hanno Classifica, Modifica (in riga: squadra e note) e Assegna (popup
-  `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati restano
-  sbiaditi con il fantallenatore e i crediti. Creazione nel popup `FormNuovoGiocatore`. Loghi delle squadre in
+  `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati hanno
+  lo sfondo grigio e il contenuto sbiadito, con un'etichetta blu piena (fantallenatore e crediti) accanto al nome. Creazione nel popup `FormNuovoGiocatore`. Loghi delle squadre in
   `public/teams/<Squadra>.png` (`utils/squadre.ts`, con `default.png` se manca): la squadra è testo libero, i loghi
   sono suggerimenti nel `<datalist>`. Chi aggiunge un logo deve aggiungere la squadra anche a `SQUADRE`; il confronto
   con la squadra scritta ignora maiuscole e minuscole.

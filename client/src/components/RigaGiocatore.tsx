@@ -105,7 +105,9 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
       className={`px-2 py-2 sm:px-3 ${
         ordinamento?.trascinato
           ? 'relative z-10 rounded-md bg-white shadow-lg ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600'
-          : ''
+          : acquirente
+            ? 'bg-slate-200/60 last:rounded-b-lg dark:bg-slate-950/60'
+            : ''
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -120,11 +122,11 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
           )}
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className={`font-medium ${sbiadito}`}>{giocatore.nome}</span>
               {acquirente && (
-                <span className="text-sm font-medium text-blue-700 dark:text-blue-400">
-                  → {acquirente.fantallenatore} · {acquirente.crediti} cr
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white dark:bg-blue-500">
+                  {acquirente.fantallenatore} · {acquirente.crediti} cr
                 </span>
               )}
             </div>
