@@ -105,13 +105,15 @@ function RigaGiocatore({ giocatore, tipo, acquirente, ordinamento, onLista, onMo
       className={`px-2 py-2 sm:px-3 ${
         ordinamento?.trascinato
           ? 'relative z-10 rounded-md bg-white shadow-lg ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600'
-          : acquirente
-            ? 'bg-slate-200/60 last:rounded-b-lg dark:bg-slate-950/60'
-            : ''
+          : `transition-colors last:rounded-b-lg ${
+              acquirente
+                ? 'bg-slate-200/60 hover:bg-slate-200 dark:bg-slate-950/60 dark:hover:bg-slate-950'
+                : 'hover:bg-slate-100 dark:hover:bg-slate-700/50'
+            }`
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex w-56 min-w-0 shrink-0 items-center gap-x-3">
+        <div className="flex w-64 min-w-0 shrink-0 items-center gap-x-3">
           {ordinamento && (
             <div className="flex items-center gap-1">
               {ordinamento.maniglia}
