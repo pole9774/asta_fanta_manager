@@ -195,8 +195,9 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   crediti, annulla l'acquisto). "Esporta acquisti" (accanto a "+ Nuovo fantallenatore") scarica `<nome_asta>.txt`
   (spazi e caratteri non ammessi → `_`), generato nel client da `utils/esporta.ts` senza chiamate al server: un
   blocco per fantallenatore (spesi e residui da `statoRosa`, righe in ordine `ordinaRosa`) con colonne allineate.
-- Intestazione della colonna e riepilogo usano gli stessi componenti: `CreditiRosa` ("312 cr · max 290" o "rosa
-  completa") e `ConteggiRosa` (badge per ruolo, pieni quando il ruolo è completo).
+- Intestazione della colonna e riepilogo usano gli stessi componenti: `CreditiRosa` (residui con l'icona
+  `public/dollar.png` al posto di "cr", poi "· max 290" o "· rosa completa") e `ConteggiRosa` (badge per ruolo, pieni
+  quando il ruolo è completo).
 - Riepilogo dei fantallenatori nella scheda Giocatori (`components/RiepilogoFantallenatori.tsx`, dati dal contesto,
   quindi si aggiorna subito dopo un Assegna): una voce su due righe per fantallenatore (nome e crediti, poi i
   conteggi) e il link "Rose →". Da `xl` sta a destra della lista, largo `w-72` e `sticky`; sotto `xl` va sopra la
@@ -206,9 +207,9 @@ Tutte le chiamate al server passano da `client/src/api/` (i componenti importano
   (`utils/giocatori.ts`). I classificati si riordinano con **dnd-kit** (`@dnd-kit/core` + `sortable`): solo dalla
   maniglia (sul bordo destro della riga), con mouse, touch e tastiera;
   l'ordine si aggiorna subito e si ripristina se il server risponde con un
-  errore. Le righe (`RigaGiocatore`, e `RigaGiocatoreOrdinabile` per i classificati) mostrano nome, sotto in piccolo
-  ruoli e squadra, e al centro le note; hanno Classifica, Modifica (in riga: squadra e note) e Assegna (popup
-  `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati hanno
+  errore. Le righe (`RigaGiocatore`, e `RigaGiocatoreOrdinabile` per i classificati) mostrano su una riga ruoli,
+  stemma della squadra (il nome della squadra è nel `title`) e nome, e al centro le note; hanno Classifica, Modifica
+  (in riga: squadra e note) e Assegna (popup `FormAssegna` → acquisto). Declassifica ed Elimina compaiono **solo durante la modifica**. Gli acquistati hanno
   lo sfondo grigio e il contenuto sbiadito, con un'etichetta grigia (fantallenatore e crediti) accanto al nome. Creazione nel popup `FormNuovoGiocatore`. Loghi delle squadre in
   `public/teams/<Squadra>.png` (`utils/squadre.ts`, con `default.png` se manca): la squadra è testo libero, i loghi
   sono suggerimenti nel `<datalist>`. Chi aggiunge un logo deve aggiungere la squadra anche a `SQUADRE`; il confronto

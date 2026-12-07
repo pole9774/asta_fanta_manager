@@ -24,7 +24,7 @@ function ColonnaFantallenatore({ tipo, fantallenatore, acquisti, onModifica, onA
           type="button"
           onClick={onModifica}
           title={`${fantallenatore.nome}: modifica`}
-          className="block w-full truncate text-left text-sm font-semibold hover:underline"
+          className="block w-full truncate text-left text-base font-semibold hover:underline"
         >
           {fantallenatore.nome}
         </button>

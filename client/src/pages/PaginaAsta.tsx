@@ -63,7 +63,7 @@ function PaginaAsta() {
           Giocatori
         </NavLink>
         <NavLink to={`/aste/${id}/fantallenatori`} className={classiScheda}>
-          Fantallenatori
+          Acquisti
         </NavLink>
       </nav>
 

@@ -17,7 +17,7 @@ function RiepilogoFantallenatori({ asta, fantallenatori, acquisti }: Props) {
       to={`/aste/${asta.id}/fantallenatori`}
       className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
     >
-      Rose →
+      Acquisti →
     </Link>
   )
 
